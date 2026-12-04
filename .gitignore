@@ -1,0 +1,16 @@
+# Xcode user and build files
+xcuserdata/
+DerivedData/
+build/
+
+# macOS files
+.DS_Store
+
+# Swift Package Manager
+.swiftpm/
+Packages/
+Package.resolved
+
+# Playgrounds and local workspace state
+timeline.xctimeline
+playground.xcworkspace
