@@ -33,13 +33,20 @@ final class Exercise {
     var name: String
     var notes: String
     var position: Int
+    var targetSets: Int = 3
+    var targetReps: Int = 10
     var routine: Routine?
 
-    init(name: String, notes: String = "", position: Int = 0) {
+    init(
+        name: String, notes: String = "", position: Int = 0,
+        targetSets: Int = 3, targetReps: Int = 10
+    ) {
         self.id = UUID()
         self.name = name
         self.notes = notes
         self.position = position
+        self.targetSets = targetSets
+        self.targetReps = targetReps
     }
 }
 

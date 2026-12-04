@@ -16,6 +16,13 @@ Deleting a routine removes its templates and preserves session history. Deleting
 a session removes its exercises and sets. A weight of zero supports unweighted
 sets; `completedAt == nil` represents a workout in progress.
 
+The Routines tab supports creating, viewing, editing, and deleting routines.
+Each routine needs a name and at least one named exercise with target sets
+(1–100) and reps (1–1,000). New exercises default to 3 sets of 10 reps. The editor
+supports adding, removing, and reordering exercises; Cancel discards unfinished
+changes. Save validates and persists the draft immediately. Routine deletion
+requires confirmation and keeps workout history.
+
 Run the data-layer persistence and deletion tests on macOS with `swift test`.
 These tests save to isolated disk stores, release the containers, and reopen them
 to verify records, relationships, and edits survive. Build the app using the
