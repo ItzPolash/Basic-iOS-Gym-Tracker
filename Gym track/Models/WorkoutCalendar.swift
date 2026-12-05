@@ -26,7 +26,7 @@ struct WorkoutCalendar {
     ) {
         let monthStart = calendar.dateInterval(of: .month, for: month)!.start
         self.month = monthStart
-        let finished = sessions.filter { $0.completedAt != nil && $0.startedAt <= now }
+        let finished = sessions.filter { $0.isRecordedWorkout && $0.startedAt <= now }
             .sorted { $0.startedAt > $1.startedAt }
         let sessionsByDay = Dictionary(grouping: finished) {
             calendar.startOfDay(for: $0.startedAt)

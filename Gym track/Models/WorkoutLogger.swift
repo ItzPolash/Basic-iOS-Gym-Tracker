@@ -75,8 +75,8 @@ enum WorkoutLogger {
 
     static func finish(_ session: WorkoutSession, in context: ModelContext, at date: Date = .now) throws {
         try requireActive(session)
-        guard session.exercises.contains(where: { !$0.sets.isEmpty }) else {
-            throw LogError("Add at least one set before finishing the workout.")
+        guard session.completedSetCount > 0 else {
+            throw LogError("Complete at least one set, or discard this workout.")
         }
         for exercise in session.exercises {
             for set in exercise.sets where set.isCompleted {
@@ -84,6 +84,15 @@ enum WorkoutLogger {
             }
         }
         session.completedAt = date
+        try persist(context)
+    }
+
+    static func discardEmptyWorkout(_ session: WorkoutSession, in context: ModelContext) throws {
+        try requireActive(session)
+        guard session.completedSetCount == 0 else {
+            throw LogError("This workout has completed sets. Finish it to save your training.")
+        }
+        context.delete(session)
         try persist(context)
     }
 

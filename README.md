@@ -49,8 +49,9 @@ week, and a progress bar shows gym days out of the days in this calendar month.
 Periods follow the local calendar and its first weekday, including empty and
 upcoming days. Multiple sessions on one date count as one gym day; overnight
 sessions use their start date. A streak counts consecutive gym days through today
-or yesterday and resets after a full missed day. In-progress sessions don't count;
-finished workouts with no completed sets still count as saved visits.
+or yesterday and resets after a full missed day. Only finished workouts with at
+least one completed set count. Older saved sessions with zero completed sets are
+excluded from History, Calendar, and all statistics.
 The three most-used exercises show their workout counts and personal best sets.
 Exercise names are matched across routines regardless of case or extra whitespace,
 and an exercise counts once per workout only when at least one set was completed.
@@ -82,8 +83,8 @@ selected-day details scroll.
 Use the arrows to browse months or Today to return to the current date.
 Attendance shows gym days in the displayed month and total gym days across all
 history. Both count distinct local dates, so multiple workouts on one date count
-as one gym day. Only finished sessions count, using the day they started, including
-workouts that finish after midnight. Tap a date to see every saved workout that
+as one gym day. Finished sessions with completed sets count, using the day they
+started, including workouts that finish after midnight. Tap a date to see every saved workout that
 day, with its routine name, start time, duration, completed sets, reps, lifted
 volume, exercises, and a note preview. Open a workout for the full saved summary.
 Days without workouts and an empty calendar still show the complete month.
@@ -99,8 +100,9 @@ completion status save immediately. Close keeps the workout in progress, and
 Resume Workout (also available on Home) restores it after relaunch. Finish is
 available anytime, including when exercises or sets are incomplete. Confirm
 Finish Workout to save completed sets and mark unfinished sets as skipped in
-History. A workout with zero completed sets can also be finished; it updates no
-future defaults. Logging workouts never changes the saved routine. Only Edit
+History. With zero completed sets, Finish Workout offers Discard Workout or Keep
+Working Out. Discard removes the session, logged values, and notes. Closing keeps
+it available to resume. Logging workouts never changes the saved routine. Only Edit
 Routine changes the plan. Finished workouts remain unchanged when routines or
 future workouts change.
 

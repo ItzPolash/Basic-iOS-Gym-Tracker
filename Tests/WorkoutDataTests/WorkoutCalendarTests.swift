@@ -17,7 +17,11 @@ struct WorkoutCalendarTests {
     }
 
     private func session(at start: Date, duration: TimeInterval = 1_800) -> WorkoutSession {
-        WorkoutSession(name: "Push day", startedAt: start, completedAt: start.addingTimeInterval(duration))
+        let workout = WorkoutSession(name: "Push day", startedAt: start, completedAt: start.addingTimeInterval(duration))
+        let exercise = WorkoutExercise(name: "Push-up")
+        exercise.sets = [WorkoutSet(reps: 10, isCompleted: true)]
+        workout.exercises = [exercise]
+        return workout
     }
 
     @Test
@@ -38,9 +42,8 @@ struct WorkoutCalendarTests {
         #expect(month.days[3].sessions.map(\.id) == [previousDay.id])
         #expect(!month.days[2].isGymDay)
         #expect(!month.days[5].isGymDay)
-        // Finished sessions with zero completed sets remain saved visits, like History.
         #expect(month.days[4].isGymDay)
-        #expect(early.completedSetCount == 0)
+        #expect(early.completedSetCount == 1)
     }
 
     @Test

@@ -29,13 +29,20 @@ struct WorkoutSessionView: View {
         .presentationDragIndicator(.visible)
         .sensoryFeedback(.success, trigger: didFinish)
         .alert(
-            "Finish with \(session.completedSetCount) of \(session.totalSetCount) sets completed?",
+            session.completedSetCount == 0 ? "Discard this workout?"
+                : "Finish with \(session.completedSetCount) of \(session.totalSetCount) sets completed?",
             isPresented: $isConfirmingFinish
         ) {
-            Button("Finish Workout", action: finishWorkout)
+            if session.completedSetCount == 0 {
+                Button("Discard Workout", role: .destructive, action: discardWorkout)
+            } else {
+                Button("Finish Workout", action: finishWorkout)
+            }
             Button("Keep Working Out", role: .cancel) {}
         } message: {
-            Text("Your workout and notes will be saved in History. Unfinished sets will be marked as skipped.")
+            Text(session.completedSetCount == 0
+                 ? "No sets are completed. Discarding deletes this session and its notes. It won’t appear in History or count toward your statistics."
+                 : "Your workout and notes will be saved in History. Unfinished sets will be marked as skipped.")
         }
         .workoutAlert($issue)
     }
@@ -229,7 +236,7 @@ struct WorkoutSessionView: View {
         VStack(spacing: 10) {
             Button {
                 focusedInput = nil
-                if session.completedSetCount < session.totalSetCount {
+                if session.completedSetCount == 0 || session.completedSetCount < session.totalSetCount {
                     isConfirmingFinish = true
                 } else {
                     finishWorkout()
@@ -240,7 +247,6 @@ struct WorkoutSessionView: View {
                     .padding(.vertical, 5)
             }
             .buttonStyle(WorkoutActionStyle(prominent: true))
-            .disabled(session.totalSetCount == 0)
             Text("Tap the circle beside a set to complete it. Close to resume later.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -267,6 +273,16 @@ struct WorkoutSessionView: View {
         perform {
             try WorkoutLogger.finish(session, in: modelContext)
             didFinish = true
+        }
+    }
+
+    private func discardWorkout() {
+        do {
+            try WorkoutLogger.discardEmptyWorkout(session, in: modelContext)
+            dismiss()
+        } catch {
+            issue = WorkoutIssue("Couldn’t discard this workout", error: error,
+                                 recovery: "Check your device’s free storage, then try discarding the workout again.")
         }
     }
 }

@@ -17,7 +17,11 @@ struct WorkoutHistoryTests {
     }
 
     private func session(at date: Date, duration: TimeInterval = 1_800) -> WorkoutSession {
-        WorkoutSession(name: "Push day", startedAt: date, completedAt: date.addingTimeInterval(duration))
+        let workout = WorkoutSession(name: "Push day", startedAt: date, completedAt: date.addingTimeInterval(duration))
+        let exercise = WorkoutExercise(name: "Push-up")
+        exercise.sets = [WorkoutSet(reps: 10, isCompleted: true)]
+        workout.exercises = [exercise]
+        return workout
     }
 
     @Test
@@ -52,16 +56,17 @@ struct WorkoutHistoryTests {
         ]
         workout.exercises = [exercise]
         let zeroSetWorkout = session(at: date(2026, 12, 4), duration: 90)
+        zeroSetWorkout.exercises = []
         let active = WorkoutSession(name: "Active")
         let history = WorkoutHistory(
             sessions: [workout, zeroSetWorkout, active], period: .month,
             now: date(2026, 12, 5, hour: 18), calendar: calendar)
 
-        #expect(history.sessions.count == 2)
+        #expect(history.sessions.count == 1)
         #expect(history.completedSetCount == 3)
         #expect(history.completedRepCount == 33)
         #expect(abs(history.volumeInKilograms - 853.59237) < 0.00001)
-        #expect(history.trainingTime == 3_690)
+        #expect(history.trainingTime == 3_600)
         #expect(workout.skippedSetCount == 1)
     }
 

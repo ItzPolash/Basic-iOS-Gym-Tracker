@@ -43,7 +43,7 @@ struct WorkoutHistory {
         sessions: [WorkoutSession], period: WorkoutHistoryPeriod,
         now: Date = .now, calendar: Calendar = .current
     ) {
-        let finished = sessions.filter { $0.completedAt != nil && $0.startedAt <= now }
+        let finished = sessions.filter { $0.isRecordedWorkout && $0.startedAt <= now }
             .sorted { $0.startedAt > $1.startedAt }
 
         if let dayCount = period.dayCount {

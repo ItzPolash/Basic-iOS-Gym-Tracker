@@ -17,9 +17,9 @@ struct WorkoutStatisticsTests {
         calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
     }
 
-    private func session(at start: Date, exercises: [WorkoutExercise] = []) -> WorkoutSession {
+    private func session(at start: Date, exercises: [WorkoutExercise]? = nil) -> WorkoutSession {
         let workout = WorkoutSession(name: "Training", startedAt: start, completedAt: start.addingTimeInterval(1_800))
-        workout.exercises = exercises
+        workout.exercises = exercises ?? [exercise("Row", sets: [WorkoutSet(reps: 10, isCompleted: true)])]
         return workout
     }
 
@@ -46,6 +46,48 @@ struct WorkoutStatisticsTests {
     }
 
     @Test
+    func olderEmptySessionsAreExcludedFromHistoryCalendarAndEveryStatistic() {
+        let valid = session(at: date(2026, 12, 3))
+        let skipped = session(at: date(2026, 12, 4), exercises: [
+            exercise("Skipped", sets: [WorkoutSet(reps: 99, weight: 999)])
+        ])
+        let empty = session(at: date(2026, 12, 5), exercises: [])
+        let previousPeriod = session(at: date(2026, 11, 25), exercises: [])
+        let now = date(2026, 12, 5, hour: 20)
+
+        for recorded in [[], [valid]] {
+            let sessions = recorded + [skipped, empty, previousPeriod]
+            let statistics = WorkoutStatistics(sessions: sessions, now: now, calendar: calendar)
+            #expect(statistics.totalWorkoutCount == recorded.count)
+            #expect(statistics.totalGymDayCount == recorded.count)
+            #expect(statistics.weeklyGymDayCount == recorded.count)
+            #expect(statistics.monthlyGymDayCount == recorded.count)
+            #expect(statistics.currentStreak == 0)
+            #expect(statistics.mostRecentWorkout?.id == recorded.first?.id)
+            #expect(statistics.exercises.count == recorded.count)
+
+            for period in WorkoutHistoryPeriod.allCases {
+                let history = WorkoutHistory(sessions: sessions, period: period, now: now, calendar: calendar)
+                #expect(history.sessions.map(\.id) == recorded.map(\.id))
+                #expect(history.days.count == recorded.count)
+                #expect(history.weeks.map(\.sessionCount).reduce(0, +) == recorded.count)
+                #expect(history.previousSessionCount == (period == .allTime ? nil : 0))
+                #expect(history.trainingTime == Double(recorded.count) * 1_800)
+                #expect(history.completedSetCount == recorded.count)
+                #expect(history.completedRepCount == recorded.count * 10)
+                #expect(history.volumeInKilograms == 0)
+            }
+
+            let month = WorkoutCalendar(sessions: sessions, month: now, now: now, calendar: calendar)
+            #expect(month.gymDayCount == recorded.count)
+            #expect(month.totalGymDayCount == recorded.count)
+            #expect(month.days.flatMap(\.sessions).map(\.id) == recorded.map(\.id))
+            #expect(month.days[3].sessions.isEmpty)
+            #expect(month.days[4].sessions.isEmpty)
+        }
+    }
+
+    @Test
     func totalsCountSavedSessionsAndDistinctLocalStartDates() {
         let early = session(at: date(2026, 12, 5, hour: 8))
         let late = session(at: date(2026, 12, 5, hour: 16))
@@ -64,8 +106,7 @@ struct WorkoutStatisticsTests {
         #expect(stats.currentStreak == 2)
         #expect(stats.weeklyGymDayCount == 2)
         #expect(stats.monthlyGymDayCount == 2)
-        // Finished sessions with no completed sets still count as saved visits.
-        #expect(stats.exercises.isEmpty)
+        #expect(stats.exercises.first?.workoutCount == 4)
 
         var utc = calendar
         utc.timeZone = TimeZone(secondsFromGMT: 0)!

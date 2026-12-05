@@ -209,10 +209,10 @@ struct CalendarView: View {
 
                 if workouts.isEmpty {
                     WorkoutEmptyState(title: "No workouts for this day",
-                                      message: sessions.isEmpty ? "Finish a workout to mark your first gym day."
+                                      message: month.totalGymDayCount == 0 ? "Finish a workout to mark your first gym day."
                                           : "Select a marked date to see the workouts you started that day.",
                                       symbol: "calendar") {
-                        if sessions.isEmpty {
+                        if month.totalGymDayCount == 0 {
                             NavigationLink("Explore Routines") { RoutinesView() }
                                 .buttonStyle(WorkoutActionStyle())
                         }

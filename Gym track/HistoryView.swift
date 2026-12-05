@@ -15,7 +15,7 @@ struct HistoryView: View {
             let history = WorkoutHistory(sessions: sessions, period: period, now: timeline.date)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 28) {
-                    if sessions.isEmpty {
+                    if !sessions.contains(where: { $0.isRecordedWorkout && $0.startedAt <= timeline.date }) {
                         emptyHistory
                     } else {
                         overview(history)

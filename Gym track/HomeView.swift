@@ -61,7 +61,7 @@ struct HomeView: View {
     private var sessionTitle: String {
         if let active = activeWorkouts.first { return active.name }
         if routines.isEmpty {
-            return finishedWorkouts.isEmpty ? "Plan your first workout" : "Plan your next workout"
+            return finishedWorkouts.contains(where: \.isRecordedWorkout) ? "Plan your next workout" : "Plan your first workout"
         }
         return "Your next workout"
     }

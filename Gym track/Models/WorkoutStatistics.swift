@@ -49,7 +49,7 @@ struct WorkoutStatistics {
     var monthlyGymDayCount: Int { month.filter(\.isGymDay).count }
 
     init(sessions: [WorkoutSession], now: Date = .now, calendar: Calendar = .current) {
-        let finished = sessions.filter { $0.completedAt != nil && $0.startedAt <= now }
+        let finished = sessions.filter { $0.isRecordedWorkout && $0.startedAt <= now }
             .sorted {
                 if $0.startedAt != $1.startedAt { return $0.startedAt > $1.startedAt }
                 return $0.id.uuidString < $1.id.uuidString

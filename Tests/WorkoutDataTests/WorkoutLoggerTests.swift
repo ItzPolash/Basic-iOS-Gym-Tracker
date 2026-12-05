@@ -33,6 +33,7 @@ struct WorkoutLoggerTests {
             #expect(resumed.exercises[0].notes == "Use the neutral grip")
             #expect(routine.notes == "Routine instructions")
             #expect(routine.exercises[0].notes == "Keep your back straight")
+            try WorkoutLogger.setCompleted(true, for: resumed.orderedExercises[0].orderedSets[0], in: context)
             try WorkoutLogger.finish(resumed, in: context)
             #expect(throws: WorkoutLogger.LogError.self) {
                 try WorkoutLogger.updateNotes("Changed", for: resumed, in: context)
@@ -146,19 +147,81 @@ struct WorkoutLoggerTests {
         }
     }
 
-    @Test
-    func canFinishWithNoCompletedSetsAndKeepExistingDefaults() throws {
+    @Test(arguments: [false, true])
+    func emptyWorkoutsRequireDiscardAndKeepExistingDefaults(hasPlannedSets: Bool) throws {
         let container = try memoryContainer()
         let context = ModelContext(container)
         let routine = makeRoutine(in: context)
+        if !hasPlannedSets { routine.exercises[0].targetSets = 0 }
         let workout = try WorkoutLogger.startOrResume(routine: routine, in: context)
-        try WorkoutLogger.update(workout.orderedExercises[0].orderedSets[0], weight: 100, reps: 1, in: context)
-        try WorkoutLogger.finish(workout, in: context)
-        #expect(workout.completedAt != nil)
-        #expect(workout.exercises.flatMap(\.sets).allSatisfy { !$0.isCompleted })
+        let workoutID = workout.id
+        if let set = workout.orderedExercises[0].orderedSets.first {
+            try WorkoutLogger.update(set, weight: 100, reps: 1, in: context)
+            try WorkoutLogger.setCompleted(true, for: set, in: context)
+            try WorkoutLogger.setCompleted(false, for: set, in: context)
+        }
+        #expect(throws: WorkoutLogger.LogError.self) {
+            try WorkoutLogger.finish(workout, in: context)
+        }
+        #expect(workout.completedAt == nil)
+        #expect(try WorkoutLogger.startOrResume(routine: routine, in: context).id == workoutID)
+        try WorkoutLogger.discardEmptyWorkout(workout, in: context)
+        #expect(try context.fetchCount(FetchDescriptor<WorkoutSession>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<WorkoutExercise>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<WorkoutSet>()) == 0)
+        #expect(routine.sessions.isEmpty)
+
         let next = try WorkoutLogger.startOrResume(routine: routine, in: context)
-        #expect(next.id != workout.id)
+        #expect(next.id != workoutID)
         #expect(next.exercises.flatMap(\.sets).allSatisfy { $0.weight == 0 && $0.reps == 10 })
+    }
+
+    @Test
+    func discardDeletesOnlyTheEmptySessionAndPersistsAfterReopening() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("DiscardWorkoutTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("Workouts.store")
+
+        let finishedID = try autoreleasepool {
+            let container = try WorkoutStore.makeContainer(storeURL: url)
+            let context = ModelContext(container)
+            let routine = makeRoutine(in: context)
+            let finished = try WorkoutLogger.startOrResume(routine: routine, in: context)
+            let set = finished.orderedExercises[0].orderedSets[0]
+            try WorkoutLogger.update(set, weight: 40, reps: 8, in: context)
+            try WorkoutLogger.setCompleted(true, for: set, in: context)
+            #expect(throws: WorkoutLogger.LogError.self) {
+                try WorkoutLogger.discardEmptyWorkout(finished, in: context)
+            }
+            try WorkoutLogger.finish(finished, in: context)
+            #expect(throws: WorkoutLogger.LogError.self) {
+                try WorkoutLogger.discardEmptyWorkout(finished, in: context)
+            }
+            let empty = try WorkoutLogger.startOrResume(routine: routine, in: context)
+            try WorkoutLogger.update(empty.orderedExercises[0].orderedSets[0], weight: 999, reps: 99, in: context)
+            try WorkoutLogger.updateNotes("Discard this note too", for: empty, in: context)
+            try WorkoutLogger.discardEmptyWorkout(empty, in: context)
+            return finished.id
+        }
+
+        try autoreleasepool {
+            let container = try WorkoutStore.makeContainer(storeURL: url)
+            let context = ModelContext(container)
+            let sessions = try context.fetch(FetchDescriptor<WorkoutSession>())
+            #expect(sessions.map(\.id) == [finishedID])
+            #expect(try context.fetchCount(FetchDescriptor<WorkoutExercise>()) == 1)
+            #expect(try context.fetchCount(FetchDescriptor<WorkoutSet>()) == 3)
+            let routine = try #require(context.fetch(FetchDescriptor<Routine>()).first)
+            #expect(routine.sessions.map(\.id) == [finishedID])
+            #expect(routine.orderedExercises[0].plannedSets.allSatisfy { $0.weight == 0 && $0.reps == 10 })
+            let next = try WorkoutLogger.startOrResume(routine: routine, in: context)
+            #expect(next.id != finishedID)
+            #expect(next.orderedExercises[0].orderedSets[0].weight == 40)
+            #expect(next.orderedExercises[0].orderedSets[0].reps == 8)
+            #expect(next.notes.isEmpty)
+        }
     }
 
     @Test

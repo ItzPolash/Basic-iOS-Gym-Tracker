@@ -1,6 +1,8 @@
 import Foundation
 
 extension WorkoutSession {
+    var isRecordedWorkout: Bool { completedAt != nil && completedSetCount > 0 }
+
     var totalSetCount: Int { exercises.reduce(0) { $0 + $1.sets.count } }
 
     var completedSetCount: Int {
