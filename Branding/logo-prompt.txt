@@ -1,0 +1,17 @@
+Gym track logo
+Generation mode: built-in image_gen tool.
+Master: Branding/gym-track-logo.png (1254 x 1254, opaque PNG).
+iOS app icon: Gym track/Assets.xcassets/AppIcon.appiconset/GymTrack-AppIcon.png (1024 x 1024, opaque PNG).
+The G suggests a gym weight plate; its crossbar ends in a barbell-style collar.
+
+Final generation prompt:
+Use case: logo-brand
+Asset type: production iOS app icon for the existing app "Gym track", a simple local strength-training log for routines, completed sets, history, and attendance.
+Primary request: Create a distinctive, exceptionally crisp minimalist logo: a bold geometric uppercase G that also suggests a circular gym weight plate. Build the G from one substantial near-circular band with a strong horizontal bar in its right opening; give the bar a subtle weight-collar-like vertical termination so it hints at lifting equipment without becoming a literal illustration. The silhouette must immediately read as one confident G. Elegant, carefully balanced negative space. No extra symbols.
+Color palette: use the app's established deep navy #10273E, training blue #205FAD, and ice blue #BFE6FF. The logo itself is luminous ice blue, with restrained blue tone variation only if useful.
+Scene/backdrop: full-bleed opaque deep-navy square background, perfectly square outer edges; a very subtle tonal shift toward #1C426B at the upper right is allowed.
+Style/medium: premium flat vector-like brand design, strong smooth geometry, clean edges, almost flat, professional athletic utility rather than bodybuilding aggression.
+Composition/framing: exactly one logo centered optically on a square 1024 by 1024 canvas; logo approximately 60 percent of canvas width; generous even padding, legible at 40 pixels.
+Text: no wordmark, no captions, no numerals. The G is a drawn symbol, not additional text.
+Constraints: finished single app icon only, no presentation board, no mockup, no border, no outer rounded square mask (iOS applies its own), no transparency, no watermark.
+Avoid: bevels, metallic texture, photorealism, 3D extrusion, glossy lighting, tiny details, hairlines, decorative speed lines, generic dumbbell clip art, checkmarks, flames, muscles, extra letters, extra logos.
