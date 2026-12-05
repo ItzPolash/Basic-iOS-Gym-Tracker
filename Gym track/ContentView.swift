@@ -32,6 +32,8 @@ struct ContentView: View {
                 Label("Calendar", systemImage: "calendar")
             }
         }
+        .tint(Color(red: 0, green: 0.59, blue: 1))
+        .preferredColorScheme(.dark)
     }
 }
 

@@ -35,6 +35,7 @@ final class Exercise {
     var position: Int
     var targetSets: Int = 3
     var targetReps: Int = 10
+    var setTargets: [RoutineSetTarget] = []
     var routine: Routine?
 
     init(
@@ -84,7 +85,8 @@ final class WorkoutSession {
         self.init(name: routine.name, startedAt: startedAt, notes: routine.notes)
         self.routine = routine
         self.exercises = routine.orderedExercises.map {
-            WorkoutExercise(name: $0.name, notes: $0.notes, position: $0.position)
+            WorkoutExercise(name: $0.name, notes: $0.notes, position: $0.position,
+                            sourceExerciseID: $0.id)
         }
     }
 }
@@ -95,6 +97,7 @@ final class WorkoutExercise {
     var name: String
     var notes: String
     var position: Int
+    var sourceExerciseID: UUID? = nil
     var session: WorkoutSession?
 
     @Relationship(deleteRule: .cascade, inverse: \WorkoutSet.exercise)
@@ -104,17 +107,32 @@ final class WorkoutExercise {
         sets.sorted { $0.position < $1.position }
     }
 
-    init(name: String, notes: String = "", position: Int = 0) {
+    init(name: String, notes: String = "", position: Int = 0, sourceExerciseID: UUID? = nil) {
         self.id = UUID()
         self.name = name
         self.notes = notes
         self.position = position
+        self.sourceExerciseID = sourceExerciseID
     }
 }
 
 enum WeightUnit: String, Codable, CaseIterable {
     case kilograms = "kg"
     case pounds = "lb"
+}
+
+/// Independent planned values for every set in a routine.
+struct RoutineSetTarget: Codable, Identifiable {
+    var id: UUID = UUID()
+    var weight: Double = 0
+    var reps: Int = 10
+}
+
+extension Exercise {
+    var plannedSets: [RoutineSetTarget] {
+        if !setTargets.isEmpty { return setTargets }
+        return (0..<max(0, targetSets)).map { _ in RoutineSetTarget(reps: targetReps) }
+    }
 }
 
 /// Reps, weight, and notes belong to each individual set.

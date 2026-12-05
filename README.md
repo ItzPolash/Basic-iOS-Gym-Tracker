@@ -17,11 +17,30 @@ a session removes its exercises and sets. A weight of zero supports unweighted
 sets; `completedAt == nil` represents a workout in progress.
 
 The Routines tab supports creating, viewing, editing, and deleting routines.
-Each routine needs a name and at least one named exercise with target sets
-(1–100) and reps (1–1,000). New exercises default to 3 sets of 10 reps. The editor
+Each routine needs a name and at least one named exercise with 1–100 sets.
+Every set has its own KG and reps (1–1,000) inputs. Zero KG supports unweighted
+sets. New exercises default to 3 sets of 10 reps. The editor
 supports adding, removing, and reordering exercises; Cancel discards unfinished
 changes. Save validates and persists the draft immediately. Routine deletion
 requires confirmation and keeps workout history.
+Tap Edit Routine on any saved routine card, or open the routine and tap Edit
+Routine, to update its name, exercises, and planned sets without recreating it.
+
+Open a routine and tap Start Workout. Every set prefills its KG and reps from
+the last time that set was completed in a finished workout of the same routine,
+matched by exercise identity and set position. Skipped sets retain their earlier
+performed values; unchecked edits never become future defaults. New exercises
+and sets use their routine targets (or the last
+set's values when adding a set during a workout). Each set is checked off
+individually; changing its values clears the checkmark. Valid changes and
+completion status save immediately. Close keeps the workout in progress, and
+Resume Workout (also available on Home) restores it after relaunch. Finish is
+available anytime, including when exercises or sets are incomplete. Confirm
+Finish Workout to save completed sets and mark unfinished sets as skipped in
+History. A workout with zero completed sets can also be finished; it updates no
+future defaults. Logging workouts never changes the saved routine. Only Edit
+Routine changes the plan. Finished workouts remain unchanged when routines or
+future workouts change.
 
 Run the data-layer persistence and deletion tests on macOS with `swift test`.
 These tests save to isolated disk stores, release the containers, and reopen them

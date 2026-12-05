@@ -25,9 +25,11 @@ struct RoutineDraft {
             return "Enter a name for every exercise."
         }
         if exercises.contains(where: {
-            !(1...100).contains($0.targetSets) || !(1...1000).contains($0.targetReps)
+            !(1...100).contains($0.sets.count) || $0.sets.contains {
+                !$0.weight.isFinite || $0.weight < 0 || !(1...1000).contains($0.reps)
+            }
         }) {
-            return "Use 1–100 target sets and 1–1,000 target reps."
+            return "Use 1–100 sets, a weight of zero or more, and 1–1,000 reps per set."
         }
         return nil
     }
@@ -56,6 +58,7 @@ struct RoutineDraft {
             exercise.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
             exercise.targetSets = draft.targetSets
             exercise.targetReps = draft.targetReps
+            exercise.setTargets = draft.sets
             exercise.position = position
             return exercise
         }
@@ -78,13 +81,32 @@ struct RoutineDraft {
 struct ExerciseDraft: Identifiable {
     var id: UUID
     var name: String
-    var targetSets: Int
-    var targetReps: Int
+    var sets: [RoutineSetTarget]
+
+    var targetSets: Int {
+        get { sets.count }
+        set {
+            if newValue < sets.count {
+                sets = Array(sets.prefix(max(0, newValue)))
+            } else {
+                let last = sets.last ?? RoutineSetTarget()
+                sets += (sets.count..<newValue).map { _ in
+                    RoutineSetTarget(weight: last.weight, reps: last.reps)
+                }
+            }
+        }
+    }
+
+    var targetReps: Int {
+        get { sets.first?.reps ?? 10 }
+        set {
+            for index in sets.indices { sets[index].reps = newValue }
+        }
+    }
 
     init(exercise: Exercise? = nil) {
         id = exercise?.id ?? UUID()
         name = exercise?.name ?? ""
-        targetSets = exercise?.targetSets ?? 3
-        targetReps = exercise?.targetReps ?? 10
+        sets = exercise?.plannedSets ?? (0..<3).map { _ in RoutineSetTarget() }
     }
 }
