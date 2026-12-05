@@ -12,9 +12,10 @@ enum WorkoutLogger {
         }
         let session = WorkoutSession(routine: routine, startedAt: startedAt)
         context.insert(session)
+        let finishedWorkouts = finishedWorkouts(for: routine)
         for (template, exercise) in zip(routine.orderedExercises, session.orderedExercises) {
             exercise.sets = template.plannedSets.enumerated().map { position, target in
-                let previousSet = previousCompletedSet(for: exercise, position: position, routine: routine)
+                let previousSet = previousCompletedSet(for: exercise, position: position, in: finishedWorkouts)
                 return WorkoutSet(
                     position: position, reps: previousSet?.reps ?? target.reps,
                     weight: previousSet.map(weightInKilograms) ?? target.weight
@@ -30,9 +31,9 @@ enum WorkoutLogger {
     ) throws {
         try requireActive(set.exercise?.session)
         try validate(weight: weight, reps: reps)
-        if set.weight != weight || set.reps != reps || set.weightUnit != .kilograms {
-            set.isCompleted = false
-        }
+        // Completion also calls update; unchanged values need no extra disk save.
+        guard set.weight != weight || set.reps != reps || set.weightUnit != .kilograms else { return }
+        set.isCompleted = false
         set.weight = weight
         set.weightUnit = .kilograms
         set.reps = reps
@@ -42,18 +43,21 @@ enum WorkoutLogger {
     static func setCompleted(_ completed: Bool, for set: WorkoutSet, in context: ModelContext) throws {
         try requireActive(set.exercise?.session)
         if completed { try validate(weight: set.weight, reps: set.reps) }
+        guard set.isCompleted != completed else { return }
         set.isCompleted = completed
         try persist(context)
     }
 
     static func updateNotes(_ notes: String, for session: WorkoutSession, in context: ModelContext) throws {
         try requireActive(session)
+        guard session.notes != notes else { return }
         session.notes = notes
         try persist(context)
     }
 
     static func updateNotes(_ notes: String, for exercise: WorkoutExercise, in context: ModelContext) throws {
         try requireActive(exercise.session)
+        guard exercise.notes != notes else { return }
         exercise.notes = notes
         try persist(context)
     }
@@ -63,7 +67,7 @@ enum WorkoutLogger {
         guard exercise.sets.count < 100 else { throw LogError("Use at most 100 sets per exercise.") }
         let position = (exercise.sets.map(\.position).max() ?? -1) + 1
         let previousSet = exercise.session?.routine.flatMap {
-            previousCompletedSet(for: exercise, position: position, routine: $0)
+            previousCompletedSet(for: exercise, position: position, in: finishedWorkouts(for: $0))
         }
         let fallback = exercise.orderedSets.last
         exercise.sets.append(WorkoutSet(
@@ -115,13 +119,16 @@ enum WorkoutLogger {
         }
     }
 
-    /// Skipped sets keep their last performed values, even across partial workouts.
-    private static func previousCompletedSet(
-        for exercise: WorkoutExercise, position: Int, routine: Routine
-    ) -> WorkoutSet? {
-        let finishedWorkouts = routine.sessions.filter { $0.completedAt != nil }.sorted {
+    private static func finishedWorkouts(for routine: Routine) -> [WorkoutSession] {
+        routine.sessions.filter { $0.completedAt != nil }.sorted {
             ($0.completedAt ?? .distantPast) > ($1.completedAt ?? .distantPast)
         }
+    }
+
+    /// Skipped sets keep their last performed values, even across partial workouts.
+    private static func previousCompletedSet(
+        for exercise: WorkoutExercise, position: Int, in finishedWorkouts: [WorkoutSession]
+    ) -> WorkoutSet? {
         for workout in finishedWorkouts {
             if let set = matchingExercise(exercise, in: workout)?.sets.first(where: {
                 $0.position == position && $0.isCompleted

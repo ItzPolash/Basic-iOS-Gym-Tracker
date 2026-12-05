@@ -193,12 +193,20 @@ private struct RoutineDetailView: View {
     }
 }
 
+enum RoutineInput: Hashable {
+    case name
+    case exercise(UUID)
+    case weight(UUID)
+    case reps(UUID)
+}
+
 struct RoutineEditorView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     private let routine: Routine?
     @State private var draft: RoutineDraft
     @State private var issue: WorkoutIssue?
+    @FocusState private var focusedInput: RoutineInput?
 
     init(routine: Routine? = nil) {
         self.routine = routine
@@ -206,6 +214,20 @@ struct RoutineEditorView: View {
     }
 
     var body: some View {
+        NavigationStack {
+            editor
+                #if os(iOS)
+                .toolbar {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Done") { focusedInput = nil }
+                    }
+                }
+                #endif
+        }
+    }
+
+    private var editor: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 Button("Cancel") { dismiss() }
@@ -234,6 +256,7 @@ struct RoutineEditorView: View {
                     HStack(spacing: 12) {
                         TextField("Routine name", text: $draft.name)
                             .font(.largeTitle.bold())
+                            .focused($focusedInput, equals: .name)
                             .accessibilityLabel("Routine name")
                         if !draft.name.isEmpty {
                             Button { draft.name = "" } label: {
@@ -253,6 +276,7 @@ struct RoutineEditorView: View {
                         let exerciseID = exercise.id
                         ExerciseEditorCard(
                             exercise: $exercise,
+                            focus: $focusedInput,
                             canMoveUp: draft.exercises.first?.id != exercise.id,
                             canMoveDown: draft.exercises.last?.id != exercise.id,
                             moveUp: { moveExercise(exercise.id, by: -1) },
@@ -303,6 +327,7 @@ struct RoutineEditorView: View {
 
 private struct ExerciseEditorCard: View {
     @Binding var exercise: ExerciseDraft
+    let focus: FocusState<RoutineInput?>.Binding
     let canMoveUp: Bool
     let canMoveDown: Bool
     let moveUp: () -> Void
@@ -321,6 +346,7 @@ private struct ExerciseEditorCard: View {
                 WorkoutIcon("dumbbell.fill")
                 TextField("Exercise name", text: $exercise.name, axis: .vertical)
                     .font(.title3.weight(.semibold))
+                    .focused(focus, equals: .exercise(exercise.id))
                     .foregroundStyle(WorkoutStyle.accent)
                     .accessibilityLabel("Exercise name")
                 Menu {
@@ -349,7 +375,7 @@ private struct ExerciseEditorCard: View {
             SetTableHeader()
             ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { index, target in
                 if let binding = binding(for: target.id) {
-                    RoutineSetEditorRow(number: index + 1, target: binding)
+                    RoutineSetEditorRow(number: index + 1, target: binding, focus: focus)
                 }
             }
 

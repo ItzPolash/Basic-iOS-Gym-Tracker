@@ -379,6 +379,9 @@ struct WorkoutLoggerTests {
         try WorkoutLogger.update(set, weight: 0, reps: 12, in: context)
         try WorkoutLogger.setCompleted(true, for: set, in: context)
         #expect(set.isCompleted)
+        // Re-entering the same values must keep the performed set checked.
+        try WorkoutLogger.update(set, weight: 0, reps: 12, in: context)
+        #expect(set.isCompleted)
         try WorkoutLogger.update(set, weight: 2.5, reps: 11, in: context)
         #expect(!set.isCompleted)
         #expect(workout.completedAt == nil)
@@ -446,6 +449,56 @@ struct WorkoutLoggerTests {
         #expect(try context.fetchCount(FetchDescriptor<WorkoutSet>()) == count - 1)
         #expect(throws: WorkoutLogger.LogError.self) {
             try WorkoutLogger.removeLastSet(from: newExercise, in: context)
+        }
+    }
+
+    @Test
+    func activeWorkoutCanFinishAfterItsRoutineIsDeleted() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("DeletedRoutineWorkoutTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("Workouts.store")
+
+        let workoutID = try autoreleasepool {
+            let container = try WorkoutStore.makeContainer(storeURL: url)
+            let context = ModelContext(container)
+            let routine = makeRoutine(in: context)
+            let workout = try WorkoutLogger.startOrResume(routine: routine, in: context)
+            context.delete(routine)
+            try context.save()
+            return workout.id
+        }
+
+        try autoreleasepool {
+            let container = try WorkoutStore.makeContainer(storeURL: url)
+            let context = ModelContext(container)
+            let workout = try #require(context.fetch(FetchDescriptor<WorkoutSession>()).first)
+            #expect(workout.id == workoutID)
+            #expect(workout.routine == nil)
+            #expect(workout.completedAt == nil)
+            let set = try #require(workout.orderedExercises.first?.orderedSets.first)
+            try WorkoutLogger.update(set, weight: 42.5, reps: 9, in: context)
+            try WorkoutLogger.updateNotes("Finished after deleting the plan", for: workout, in: context)
+            try WorkoutLogger.setCompleted(true, for: set, in: context)
+            try WorkoutLogger.finish(workout, in: context)
+        }
+
+        try autoreleasepool {
+            let container = try WorkoutStore.makeContainer(storeURL: url)
+            let context = ModelContext(container)
+            #expect(try context.fetchCount(FetchDescriptor<Routine>()) == 0)
+            #expect(try context.fetchCount(FetchDescriptor<Exercise>()) == 0)
+            let workout = try #require(context.fetch(FetchDescriptor<WorkoutSession>()).first)
+            #expect(workout.id == workoutID)
+            #expect(workout.isRecordedWorkout)
+            #expect(workout.name == "Back day")
+            #expect(workout.orderedExercises.first?.name == "Row")
+            #expect(workout.completedSetCount == 1)
+            #expect(workout.skippedSetCount == 2)
+            #expect(workout.completedRepCount == 9)
+            #expect(workout.completedVolumeInKilograms == 382.5)
+            #expect(workout.notes == "Finished after deleting the plan")
         }
     }
 

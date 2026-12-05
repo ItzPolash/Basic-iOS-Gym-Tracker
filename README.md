@@ -110,3 +110,111 @@ Run the data-layer persistence and deletion tests on macOS with `swift test`.
 These tests save to isolated disk stores, release the containers, and reopen them
 to verify records, relationships, and edits survive. Build the app using the
 `Gym track` scheme in Xcode.
+
+## Phase 10 verification — December 5, 2026
+
+Core flows were exercised through the iOS simulator UI in a separate Release
+installation (`local.gymtrack.phase10`), preserving the existing app's data.
+The test device was an iPhone 17 simulator on iOS 27.2, hosted by a MacBook Air
+with an Apple M5 (10 CPU cores), 16 GB RAM, and macOS 27.2.1. Builds used
+Xcode 27.2 (27B52). The SwiftData tests ran natively on this Mac.
+
+### Core flows
+
+| Check | Result |
+| --- | --- |
+| Create and edit a routine | Passed; independent 40 kg / 8 rep target persisted after editing its name. |
+| Start from routine details and Home's picker | Passed. |
+| Enter weight/reps, complete and edit sets | Passed; 42.5 kg × 9 reps produced 382.5 kg volume; zero reps disabled completion and cleared its previous checkmark. Valid input recovered. |
+| Enter workout and exercise notes | Passed; both survived termination and relaunch. |
+| Resume an in-progress workout | Passed after process termination; weight, reps, completion, and notes restored. |
+| Finish a partial workout | Passed; confirmation saved one completed set and two skipped sets; summary duration stayed fixed. |
+| History | Passed; saved workout, metrics, notes, and skipped sets appeared; its summary stayed intact after routine deletion. |
+| Calendar and Home | Passed; one workout, one gym day, one-day streak, attendance, and personal best updated. |
+| Delete a routine | Passed; its plan disappeared while recorded history remained readable. |
+| Empty and invalid states | Passed for empty Home/Routines/History/Calendar, unnamed routine validation, invalid reps, and recovery. |
+
+After cleanup, the same Release installation resumed the longer workout,
+accepted 60 kg × 5 reps plus two unweighted sets, and saved all three completed
+sets with 25 reps and 300 kg volume. Routine editing, deletion, recalled set
+defaults, and empty-workout discard were rechecked. The routine editor's Done
+action was visible and dismissed input. A final termination/relaunch retained
+both workouts (four completed sets, 34 reps, 682.5 kg total volume), with one
+distinct gym day and a one-day streak. Both routines had been deleted; their
+original workout snapshots remained readable.
+
+### Cleanup and regression coverage
+
+Routine numeric inputs now have a Done keyboard action. Unchanged logged values,
+completion states, and notes avoid redundant storage writes. Starting a workout
+sorts its completed history once and reuses it for all planned sets. The tracked
+Xcode user workspace settings were removed; `xcuserdata/` remains ignored.
+
+The data suite covers disk-store reopen, cascaded deletion, immutable history,
+partial and discarded workouts, kg/lb conversion, date boundaries, empty states,
+and finishing a persisted active workout after its routine has been deleted.
+It also checks that re-entering unchanged values preserves a completed set.
+Final result: **39 tests in 7 suites passed**. Debug and Release simulator builds
+and an unsigned Release build for generic iOS hardware succeeded. Hardware
+compilation does not substitute for installing and testing on a real device.
+
+Run the suite with `swift test`. The app builds with:
+
+```sh
+xcodebuild -project 'Gym track.xcodeproj' -scheme 'Gym track' \
+  -configuration Release -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath /tmp/gym-verification CODE_SIGNING_ALLOWED=NO build
+```
+
+### CPU and RAM
+
+Live measurements use one-second samples of the app process's resident memory
+(`ps` RSS, converted from KiB to MiB) and cumulative user/system CPU time. CPU is
+the CPU-time delta divided by elapsed wall time, where 100% means one host core.
+These are simulator process measurements, including loaded system frameworks;
+they are not physical-iPhone memory footprint or battery measurements. Samples
+exclude the separate Device Hub process. Interactive bursts include keyboard,
+navigation, rendering, and storage work. No precise screen-latency measurement
+was taken; no visible stalls or crashes occurred in the exercised flows.
+
+The live sampling window ran from 19:16:17 to 19:39:40 Asia/Dhaka, across three
+app processes. The longer workout lasted 16 minutes 50 seconds, including rest,
+backgrounding, and an app update/relaunch. The long rest sample below includes
+a final set completion and the transition to background. Raw one-second samples
+are in [Testing/Phase10/simulator-resources.csv](Testing/Phase10/simulator-resources.csv);
+timestamps in that file are UTC. CPU averages below use elapsed time between
+samples, excluding gaps longer than two seconds.
+
+| Phase | Measured duration | CPU average / peak | RSS range (MiB) |
+| --- | --- | --- | --- |
+| Initial routine/logging flows | 1m 58s | 10.02% / 67.23% | 376.23–455.94 |
+| Resume, finish, History, Calendar, delete | 2m 54s | 5.56% / 66.47% | 374.34–465.95 |
+| Longer workout/rest | 14m 20s wall; 9m 41s sampled | 0.73% / 25.67% | 107.25–465.66 |
+| Background | 51.5s | 0.00% / 0.00% | 275.91–294.36 |
+| Flows after cleanup | 2m 39s | 7.90% / 75.45% | 383.00–464.63 |
+
+The longer sample has three sampling interruptions (83.17s, 169.28s, 26.24s);
+it is not an uninterrupted endurance test. Its resident memory fell from
+465.64 to 294.36 MiB, and the background interval added no measurable CPU time
+at `ps`'s 0.01-second precision. Interactive CPU spikes subsided during rest.
+These observations showed no sustained CPU load or steadily growing resident
+memory in this small-data smoke test. They do not establish an absence of leaks,
+large-history performance, physical-device efficiency, or acceptable battery use.
+The simulator emitted UIKit/CoreAnimation diagnostics; a targeted app Storage
+and Core Data error-log query returned no errors during the checked interval.
+
+### Battery and physical-device follow-up
+
+Battery impact remains **unverified**: device discovery found simulators only.
+Simulator battery indicators cannot establish real drain. Phase 10 is therefore
+pending physical-device energy validation, despite the completed simulator and
+data checks.
+
+On an unplugged iPhone, record its model, iOS/build, build configuration, battery
+health, starting charge, brightness, connectivity, Low Power Mode, temperature,
+and start/end times. Run a 10-minute routine/logging/history/calendar session,
+then a 45–60-minute workout with realistic rest periods, and a 5-minute background
+interval. Record ending charge, CPU average/peak, memory baseline/peak/end,
+energy impact from device profiling, and any warmth, stalls, or sustained work
+after backgrounding. Compare against an idle baseline under the same conditions
+before claiming acceptable battery use.

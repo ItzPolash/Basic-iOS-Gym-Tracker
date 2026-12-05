@@ -40,11 +40,13 @@ struct SetNumberField: View {
 struct RoutineSetEditorRow: View {
     let number: Int
     @Binding var target: RoutineSetTarget
+    let focus: FocusState<RoutineInput?>.Binding
     @State private var entry: SetEntry
 
-    init(number: Int, target: Binding<RoutineSetTarget>) {
+    init(number: Int, target: Binding<RoutineSetTarget>, focus: FocusState<RoutineInput?>.Binding) {
         self.number = number
         _target = target
+        self.focus = focus
         _entry = State(initialValue: SetEntry(weight: target.wrappedValue.weight, reps: target.wrappedValue.reps))
     }
 
@@ -52,7 +54,9 @@ struct RoutineSetEditorRow: View {
         HStack(spacing: 12) {
             SetNumberBadge(number: number)
             SetNumberField(text: $entry.weight, label: "Set \(number) weight in kilograms", isWeight: true)
+                .focused(focus, equals: .weight(target.id))
             SetNumberField(text: $entry.reps, label: "Set \(number) reps")
+                .focused(focus, equals: .reps(target.id))
         }
         .onChange(of: entry) {
             target.weight = entry.parsedWeight ?? -1
