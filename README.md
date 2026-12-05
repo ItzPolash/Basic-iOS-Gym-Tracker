@@ -56,8 +56,9 @@ Numeric inputs have a Done keyboard action, and completing a set gives haptic
 feedback on supported devices.
 
 The Calendar tab opens on the current month with every week visible at once.
-Gym days have a blue background and dot, today has an outline, and the selected
-date is filled blue. The month stays in place while selected-day details scroll.
+Gym days have a soft blue circle, today has a circular outline, and the selected
+date is filled blue with no dot markers. The month stays in place while
+selected-day details scroll.
 Use the arrows to browse months or Today to return to the current date.
 Attendance shows gym days in the displayed month and total gym days across all
 history. Both count distinct local dates, so multiple workouts on one date count

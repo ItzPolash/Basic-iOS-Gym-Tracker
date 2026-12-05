@@ -123,13 +123,9 @@ struct CalendarView: View {
             }
 
             HStack(spacing: 14) {
-                Label {
-                    Text("Gym day")
-                } icon: {
-                    Image(systemName: "circle.fill").font(.system(size: 6))
-                }
-                .foregroundStyle(RoutineStyle.accent)
-                Label("Today", systemImage: "square")
+                Text("Blue circle = gym day")
+                    .foregroundStyle(RoutineStyle.accent)
+                Label("Today", systemImage: "circle")
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 Text("Tap a day")
@@ -176,16 +172,11 @@ struct CalendarView: View {
     private func dayButton(_ day: WorkoutCalendar.Day, now: Date, height: CGFloat) -> some View {
         let isSelected = calendar.isDate(day.date, inSameDayAs: selectedDate)
         let isToday = calendar.isDate(day.date, inSameDayAs: now)
-        let shape = RoundedRectangle(cornerRadius: 10)
+        let shape = Circle()
         return Button { selectedDate = day.date } label: {
-            HStack(spacing: 2) {
-                Text(day.number.formatted())
-                    .font(.system(size: 15, weight: isSelected || day.isGymDay ? .bold : .medium, design: .rounded))
-                    .monospacedDigit()
-                if day.isGymDay {
-                    Circle().frame(width: 4, height: 4)
-                }
-            }
+            Text(day.number.formatted())
+                .font(.system(size: 15, weight: isSelected || day.isGymDay ? .bold : .medium, design: .rounded))
+                .monospacedDigit()
             .foregroundStyle(isSelected ? Color.black : (day.isGymDay ? RoutineStyle.accent : Color.primary))
             .frame(maxWidth: .infinity)
             .frame(height: height)
@@ -193,7 +184,7 @@ struct CalendarView: View {
             .overlay {
                 if isToday { shape.strokeBorder(isSelected ? Color.white : RoutineStyle.accent, lineWidth: 1.5) }
             }
-            .contentShape(shape)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(day.date.formatted(dateFormat.weekday(.wide).month(.wide).day().year()))
