@@ -39,6 +39,23 @@ saved sessions by workout date. Open any session to see its recorded details,
 even after the original routine has been edited or deleted. Duration stays
 fixed at the time the workout was finished.
 
+Home shows a compact dashboard that updates when a workout is finished and saved:
+all-time workouts, distinct gym days, the current day streak, and the latest
+workout (tap to open its summary). A seven-day strip shows attendance this calendar
+week, and a progress bar shows gym days out of the days in this calendar month.
+Periods follow the local calendar and its first weekday, including empty and
+upcoming days. Multiple sessions on one date count as one gym day; overnight
+sessions use their start date. A streak counts consecutive gym days through today
+or yesterday and resets after a full missed day. In-progress sessions don't count;
+finished workouts with no completed sets still count as saved visits.
+The three most-used exercises show their workout counts and personal best sets.
+Exercise names are matched across routines regardless of case or extra whitespace,
+and an exercise counts once per workout only when at least one set was completed.
+Personal bests use the heaviest completed set, comparing kg and lb consistently
+while displaying the saved unit; reps break weight ties. Unweighted exercises show
+their best rep count. Skipped sets never affect exercise counts or personal bests.
+An empty dashboard shows zero totals and guidance for the first workout.
+
 History opens with a training overview for the last 30 days. Switch to 7 days
 or All time to update the totals and date-grouped session log. See session count,
 completed sets and reps, lifted volume in kilograms, and total training time,
