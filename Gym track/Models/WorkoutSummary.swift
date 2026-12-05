@@ -9,6 +9,10 @@ extension WorkoutSession {
 
     var skippedSetCount: Int { totalSetCount - completedSetCount }
 
+    var completedRepCount: Int {
+        exercises.flatMap(\.sets).filter(\.isCompleted).reduce(0) { $0 + $1.reps }
+    }
+
     var formattedDuration: String { formattedDuration(at: .now) }
 
     func formattedDuration(at date: Date) -> String {

@@ -10,9 +10,11 @@ struct CompletedWorkoutView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     header
-                    HStack(alignment: .top, spacing: 24) {
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 24) {
                         metric("Completed sets", value: "\(session.completedSetCount)")
                         metric("Duration", value: session.formattedDuration)
+                        metric("Completed reps", value: session.completedRepCount.formatted())
+                        metric("Volume · kg", value: session.completedVolumeInKilograms.formatted(.number.precision(.fractionLength(0...1))))
                     }
                     .padding(20)
                     .workoutCard()

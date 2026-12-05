@@ -38,6 +38,20 @@ only shows notes when present; tap Done to return to the app. History groups
 saved sessions by workout date. Open any session to see its recorded details,
 even after the original routine has been edited or deleted. Duration stays
 fixed at the time the workout was finished.
+
+History opens with a training overview for the last 30 days. Switch to 7 days
+or All time to update the totals and date-grouped session log. See session count,
+completed sets and reps, lifted volume in kilograms, and total training time,
+plus session-count changes against the previous equal-length period. Periods
+include today and use local calendar days. Volume counts completed sets only
+and converts pound-based logs to kilograms; unweighted reps still count.
+A six-week activity chart shows sessions per local calendar week, including
+empty weeks, independently of the selected log period. Session cards preview
+exercises, completed and skipped sets, duration, volume, and saved notes. Open a
+card for every exercise's sets, original weight units, reps, and workout,
+exercise, and set notes. Empty periods offer a shortcut to All time, and new
+users can go straight to their routines.
+
 Numeric inputs have a Done keyboard action, and completing a set gives haptic
 feedback on supported devices.
 
