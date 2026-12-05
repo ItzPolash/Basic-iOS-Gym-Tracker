@@ -55,6 +55,18 @@ users can go straight to their routines.
 Numeric inputs have a Done keyboard action, and completing a set gives haptic
 feedback on supported devices.
 
+The Calendar tab opens on the current month with every week visible at once.
+Gym days have a blue background and dot, today has an outline, and the selected
+date is filled blue. The month stays in place while selected-day details scroll.
+Use the arrows to browse months or Today to return to the current date.
+Attendance shows gym days in the displayed month and total gym days across all
+history. Both count distinct local dates, so multiple workouts on one date count
+as one gym day. Only finished sessions count, using the day they started, including
+workouts that finish after midnight. Tap a date to see every saved workout that
+day, with its routine name, start time, duration, completed sets, reps, lifted
+volume, exercises, and a note preview. Open a workout for the full saved summary.
+Days without workouts and an empty calendar still show the complete month.
+
 Every set prefills its KG and reps from
 the last time that set was completed in a finished workout of the same routine,
 matched by exercise identity and set position. Skipped sets retain their earlier
