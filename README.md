@@ -31,7 +31,13 @@ Routines tab and tap Start Workout. The workout screen shows live duration,
 completed-set progress, and total lifted volume (completed reps × kilograms).
 Workout and exercise notes save immediately and remain visible in the summary
 and History. Closing or swiping down keeps the session available to resume.
-Finishing shows a saved, read-only summary; tap Done to return to the app.
+Finishing explicitly saves the workout date, routine name, ordered exercises,
+each set's reps and weight (including its unit), completion status, and notes
+before showing a read-only summary. The summary uses a compact set table and
+only shows notes when present; tap Done to return to the app. History groups
+saved sessions by workout date. Open any session to see its recorded details,
+even after the original routine has been edited or deleted. Duration stays
+fixed at the time the workout was finished.
 Numeric inputs have a Done keyboard action, and completing a set gives haptic
 feedback on supported devices.
 
