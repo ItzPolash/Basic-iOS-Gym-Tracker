@@ -26,7 +26,16 @@ requires confirmation and keeps workout history.
 Tap Edit Routine on any saved routine card, or open the routine and tap Edit
 Routine, to update its name, exercises, and planned sets without recreating it.
 
-Open a routine and tap Start Workout. Every set prefills its KG and reps from
+On Home, tap Start Workout and choose a saved routine, or open a routine in the
+Routines tab and tap Start Workout. The workout screen shows live duration,
+completed-set progress, and total lifted volume (completed reps × kilograms).
+Workout and exercise notes save immediately and remain visible in the summary
+and History. Closing or swiping down keeps the session available to resume.
+Finishing shows a saved, read-only summary; tap Done to return to the app.
+Numeric inputs have a Done keyboard action, and completing a set gives haptic
+feedback on supported devices.
+
+Every set prefills its KG and reps from
 the last time that set was completed in a finished workout of the same routine,
 matched by exercise identity and set position. Skipped sets retain their earlier
 performed values; unchecked edits never become future defaults. New exercises

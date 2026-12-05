@@ -6,6 +6,77 @@ import Testing
 @MainActor
 struct WorkoutLoggerTests {
     @Test
+    func notesSurviveRelaunchAndFinishWithoutChangingTheRoutine() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("WorkoutNotesTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("Workouts.store")
+
+        try autoreleasepool {
+            let container = try WorkoutStore.makeContainer(storeURL: url)
+            let context = ModelContext(container)
+            let routine = makeRoutine(in: context)
+            routine.notes = "Routine instructions"
+            routine.exercises[0].notes = "Keep your back straight"
+            let workout = try WorkoutLogger.startOrResume(routine: routine, in: context)
+            try WorkoutLogger.updateNotes("Feeling strong\nSlept well", for: workout, in: context)
+            try WorkoutLogger.updateNotes("Use the neutral grip", for: workout.exercises[0], in: context)
+        }
+
+        try autoreleasepool {
+            let container = try WorkoutStore.makeContainer(storeURL: url)
+            let context = ModelContext(container)
+            let routine = try #require(context.fetch(FetchDescriptor<Routine>()).first)
+            let resumed = try WorkoutLogger.startOrResume(routine: routine, in: context)
+            #expect(resumed.notes == "Feeling strong\nSlept well")
+            #expect(resumed.exercises[0].notes == "Use the neutral grip")
+            #expect(routine.notes == "Routine instructions")
+            #expect(routine.exercises[0].notes == "Keep your back straight")
+            try WorkoutLogger.finish(resumed, in: context)
+            #expect(throws: WorkoutLogger.LogError.self) {
+                try WorkoutLogger.updateNotes("Changed", for: resumed, in: context)
+            }
+            #expect(throws: WorkoutLogger.LogError.self) {
+                try WorkoutLogger.updateNotes("Changed", for: resumed.exercises[0], in: context)
+            }
+        }
+
+        try autoreleasepool {
+            let container = try WorkoutStore.makeContainer(storeURL: url)
+            let context = ModelContext(container)
+            let workout = try #require(context.fetch(FetchDescriptor<WorkoutSession>()).first)
+            #expect(workout.completedAt != nil)
+            #expect(workout.notes == "Feeling strong\nSlept well")
+            #expect(workout.exercises[0].notes == "Use the neutral grip")
+        }
+    }
+
+    @Test
+    func summaryCountsOnlyPerformedSetsAndFreezesDurationAtFinish() {
+        let startedAt = Date(timeIntervalSince1970: 100)
+        let workout = WorkoutSession(name: "Upper body", startedAt: startedAt)
+        #expect(workout.completionProgress == 0)
+        #expect(workout.completedVolumeInKilograms == 0)
+        let exercise = WorkoutExercise(name: "Row")
+        workout.exercises = [exercise]
+        exercise.sets = [
+            WorkoutSet(reps: 10, weight: 20, isCompleted: true),
+            WorkoutSet(reps: 5, weight: 100, weightUnit: .pounds, isCompleted: true),
+            WorkoutSet(reps: 100, weight: 1000),
+            WorkoutSet(reps: 12, weight: 0, isCompleted: true)
+        ]
+        #expect(workout.totalSetCount == 4)
+        #expect(workout.completedSetCount == 3)
+        #expect(workout.completionProgress == 0.75)
+        #expect(abs(workout.completedVolumeInKilograms - 426.796185) < 0.000001)
+        #expect(workout.elapsedTime(at: Date(timeIntervalSince1970: 160)) == 60)
+        #expect(workout.elapsedTime(at: Date(timeIntervalSince1970: 90)) == 0)
+        workout.completedAt = Date(timeIntervalSince1970: 220)
+        #expect(workout.elapsedTime(at: Date(timeIntervalSince1970: 500)) == 120)
+    }
+
+    @Test
     func partialWorkoutPersistsAndUpdatesOnlyPerformedSetsWithoutChangingRoutine() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("PartialWorkoutTests-\(UUID().uuidString)", isDirectory: true)

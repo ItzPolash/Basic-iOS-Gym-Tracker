@@ -46,6 +46,18 @@ enum WorkoutLogger {
         try persist(context)
     }
 
+    static func updateNotes(_ notes: String, for session: WorkoutSession, in context: ModelContext) throws {
+        try requireActive(session)
+        session.notes = notes
+        try persist(context)
+    }
+
+    static func updateNotes(_ notes: String, for exercise: WorkoutExercise, in context: ModelContext) throws {
+        try requireActive(exercise.session)
+        exercise.notes = notes
+        try persist(context)
+    }
+
     static func addSet(to exercise: WorkoutExercise, in context: ModelContext) throws {
         try requireActive(exercise.session)
         guard exercise.sets.count < 100 else { throw LogError("Use at most 100 sets per exercise.") }
