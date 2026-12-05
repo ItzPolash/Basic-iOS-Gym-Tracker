@@ -1,10 +1,9 @@
 import Foundation
 import SwiftData
 
-@MainActor
 enum WorkoutStore {
     /// The app uses a local, on-disk store. Tests can supply an isolated URL.
-    static func makeContainer(storeURL: URL? = nil) throws -> ModelContainer {
+    nonisolated static func makeContainer(storeURL: URL? = nil) throws -> ModelContainer {
         let schema = Schema([
             Routine.self,
             Exercise.self,

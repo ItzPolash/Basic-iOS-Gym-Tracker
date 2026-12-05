@@ -18,35 +18,17 @@ struct HistoryView: View {
                     if sessions.isEmpty {
                         emptyHistory
                     } else {
-                        introduction
                         overview(history)
                         activity(history)
                         sessionLog(history)
                     }
                 }
-                .padding(20)
-                .frame(maxWidth: 680)
-                .frame(maxWidth: .infinity)
+                .workoutPage()
             }
         }
-        .background(Color.black)
+        .background(WorkoutStyle.canvas)
         .navigationTitle("History")
         .sheet(item: $selectedWorkout) { CompletedWorkoutView(session: $0) }
-    }
-
-    private var introduction: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("EVERY SESSION ADDS UP")
-                .font(.caption.weight(.semibold))
-                .tracking(1.5)
-                .foregroundStyle(RoutineStyle.accent)
-            Text("See the work you’ve put in.")
-                .font(.title2.bold())
-            Text("Your training, from the bigger picture to every rep.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-        .padding(.top, 8)
     }
 
     private func overview(_ history: WorkoutHistory) -> some View {
@@ -74,7 +56,7 @@ struct HistoryView: View {
                     Image(systemName: difference > 0 ? "arrow.up.right" : "calendar")
                 }
                 .font(.footnote)
-                .foregroundStyle(difference > 0 ? RoutineStyle.accent : .secondary)
+                .foregroundStyle(difference > 0 ? WorkoutStyle.accent : .secondary)
             }
             Text("\(history.completedRepCount.formatted()) completed reps. Volume = reps × weight, converted to kg. Skipped sets are excluded.")
                 .font(.caption)
@@ -91,7 +73,7 @@ struct HistoryView: View {
     private func activity(_ history: WorkoutHistory) -> some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Showing up")
+                Text("Weekly sessions")
                     .font(.headline)
                 Spacer()
                 Text("LAST 6 WEEKS")
@@ -105,7 +87,7 @@ struct HistoryView: View {
                     y: .value("Sessions", week.sessionCount), width: .ratio(0.45)
                 )
                 .cornerRadius(5)
-                .foregroundStyle(index == history.weeks.count - 1 ? RoutineStyle.accent : RoutineStyle.accent.opacity(0.45))
+                .foregroundStyle(index == history.weeks.count - 1 ? WorkoutStyle.accent : WorkoutStyle.accent.opacity(0.45))
                 .annotation(position: .top) {
                     Text(week.sessionCount.formatted())
                         .font(.caption.weight(.semibold).monospacedDigit())
@@ -141,13 +123,9 @@ struct HistoryView: View {
         }
 
         if history.sessions.isEmpty {
-            ContentUnavailableView {
-                Label("No Sessions in This Period", systemImage: "calendar")
-            } description: {
-                Text("Choose All time to revisit your earlier workouts.")
-            } actions: {
+            WorkoutEmptyState(title: "No workouts in this period", message: "Your earlier workouts are available in the full session log.", symbol: "calendar") {
                 Button("Show All History") { period = .allTime }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(WorkoutActionStyle())
             }
         } else {
             ForEach(history.days) { day in
@@ -169,15 +147,12 @@ struct HistoryView: View {
     }
 
     private var emptyHistory: some View {
-        ContentUnavailableView {
-            Label("Your Progress Starts Here", systemImage: "chart.bar.xaxis")
-        } description: {
-            Text("Finish a workout to see your activity, training totals, and every saved set here.")
-        } actions: {
+        WorkoutEmptyState(title: "No workouts logged yet",
+                          message: "Finish a workout to see your training time, lifted volume, and set-by-set history.",
+                          symbol: "clock") {
             NavigationLink("Explore Routines") { RoutinesView() }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(WorkoutActionStyle(prominent: true))
         }
-        .padding(.vertical, 32)
     }
 
     private func comparison(_ difference: Int, days: Int) -> String {
@@ -211,7 +186,7 @@ private struct HistorySessionCard: View {
                 Spacer(minLength: 0)
                 Image(systemName: "arrow.up.right")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(RoutineStyle.accent)
+                    .foregroundStyle(WorkoutStyle.accent)
                     .accessibilityHidden(true)
             }
 
@@ -220,9 +195,9 @@ private struct HistorySessionCard: View {
                 VStack(alignment: .leading, spacing: 8) { sessionMetrics }
             }
             .font(.subheadline.weight(.medium).monospacedDigit())
-            .foregroundStyle(RoutineStyle.accent)
+            .foregroundStyle(WorkoutStyle.accent)
 
-            Divider().overlay(.white.opacity(0.03))
+            Divider()
 
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(session.orderedExercises.prefix(3)) { exercise in

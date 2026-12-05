@@ -26,8 +26,11 @@ requires confirmation and keeps workout history.
 Tap Edit Routine on any saved routine card, or open the routine and tap Edit
 Routine, to update its name, exercises, and planned sets without recreating it.
 
-On Home, tap Start Workout and choose a saved routine, or open a routine in the
-Routines tab and tap Start Workout. The workout screen shows live duration,
+Home offers Create Routine for a new plan, Start Workout to choose a saved
+routine, or Resume Workout for the latest open session. You can also start a
+workout from a routine in the Routines tab. The Appearance menu on Home lets
+you follow the system setting (the default) or choose Light or Dark.
+The workout screen shows live duration,
 completed-set progress, and total lifted volume (completed reps × kilograms).
 Workout and exercise notes save immediately and remain visible in the summary
 and History. Closing or swiping down keeps the session available to resume.

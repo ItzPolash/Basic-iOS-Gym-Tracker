@@ -67,7 +67,7 @@ struct SetNumberBadge: View {
         Text("\(number)")
             .font(.body.weight(.semibold).monospacedDigit())
             .frame(width: 40, height: 44)
-            .background(RoutineStyle.surface, in: RoundedRectangle(cornerRadius: 10))
+            .background(WorkoutStyle.inset, in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
@@ -75,9 +75,9 @@ extension View {
     func setValueBox(completed: Bool = false) -> some View {
         self.font(.body.weight(.medium).monospacedDigit())
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background(completed ? Color.green.opacity(0.1) : Color.clear,
+            .background(completed ? WorkoutStyle.accent.opacity(0.1) : WorkoutStyle.surface,
                         in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10)
-                .stroke(completed ? Color.green.opacity(0.5) : RoutineStyle.border))
+                .stroke(completed ? WorkoutStyle.accent : WorkoutStyle.border))
     }
 }

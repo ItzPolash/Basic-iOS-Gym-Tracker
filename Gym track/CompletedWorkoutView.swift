@@ -41,11 +41,9 @@ struct CompletedWorkoutView: View {
                         .workoutCard()
                     }
                 }
-                .padding(20)
-                .frame(maxWidth: 680)
-                .frame(maxWidth: .infinity)
+                .workoutPage()
             }
-            .background(Color.black)
+            .background(WorkoutStyle.canvas)
             .navigationTitle("Workout Summary")
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
@@ -56,8 +54,7 @@ struct CompletedWorkoutView: View {
                 }
             }
         }
-        .tint(RoutineStyle.accent)
-        .preferredColorScheme(.dark)
+        .tint(WorkoutStyle.accent)
         .frame(minWidth: 320, minHeight: 400)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
@@ -127,7 +124,7 @@ struct CompletedWorkoutView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                if index < exercise.sets.count - 1 { Divider().overlay(.white.opacity(0.03)) }
+                if index < exercise.sets.count - 1 { Divider() }
             }
             if !exercise.notes.isEmpty {
                 Text(exercise.notes)

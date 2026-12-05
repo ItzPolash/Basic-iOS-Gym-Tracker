@@ -48,7 +48,7 @@ struct CalendarView: View {
                 }
             }
         }
-        .background(Color.black)
+        .background(WorkoutStyle.canvas)
         .navigationTitle("Calendar")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -86,11 +86,11 @@ struct CalendarView: View {
                         .accessibilityLabel("\(month.totalGymDayCount) total gym days")
                 }
                 .font(.caption.monospacedDigit())
-                .foregroundStyle(RoutineStyle.accent)
+                .foregroundStyle(WorkoutStyle.accent)
             } else {
                 HStack(spacing: 16) {
                     attendanceMetric(month.gymDayCount, title: "Gym days this month")
-                    Rectangle().fill(RoutineStyle.border).frame(width: 1, height: 32)
+                    Rectangle().fill(WorkoutStyle.border).frame(width: 1, height: 32)
                     attendanceMetric(month.totalGymDayCount, title: "Total gym days")
                 }
                 .padding(.horizontal, 16)
@@ -123,13 +123,11 @@ struct CalendarView: View {
             }
 
             HStack(spacing: 14) {
-                Text("Blue circle = gym day")
-                    .foregroundStyle(RoutineStyle.accent)
+                Label("Gym day", systemImage: "circle.fill")
+                    .foregroundStyle(WorkoutStyle.accent)
                 Label("Today", systemImage: "circle")
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
-                Text("Tap a day")
-                    .foregroundStyle(.secondary)
             }
             .font(.caption2)
         }
@@ -141,7 +139,7 @@ struct CalendarView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(count.formatted())
                 .font(.title2.bold().monospacedDigit())
-                .foregroundStyle(RoutineStyle.accent)
+                .foregroundStyle(WorkoutStyle.accent)
                 .contentTransition(.numericText())
             Text(title)
                 .font(.caption2)
@@ -161,11 +159,11 @@ struct CalendarView: View {
         } label: {
             Image(systemName: symbol)
                 .font(.subheadline.weight(.semibold))
-                .frame(width: 36, height: compact ? 28 : 44)
+                .frame(width: compact ? 36 : 44, height: compact ? 28 : 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(RoutineStyle.accent)
+        .foregroundStyle(WorkoutStyle.accent)
         .accessibilityLabel(label)
     }
 
@@ -177,12 +175,12 @@ struct CalendarView: View {
             Text(day.number.formatted())
                 .font(.system(size: 15, weight: isSelected || day.isGymDay ? .bold : .medium, design: .rounded))
                 .monospacedDigit()
-            .foregroundStyle(isSelected ? Color.black : (day.isGymDay ? RoutineStyle.accent : Color.primary))
+            .foregroundStyle(isSelected ? WorkoutStyle.accentInk : (day.isGymDay ? WorkoutStyle.accent : Color.primary))
             .frame(maxWidth: .infinity)
             .frame(height: height)
-            .background(isSelected ? RoutineStyle.accent : (day.isGymDay ? RoutineStyle.accent.opacity(0.14) : .clear), in: shape)
+            .background(isSelected ? WorkoutStyle.accent : (day.isGymDay ? WorkoutStyle.accent.opacity(0.14) : .clear), in: shape)
             .overlay {
-                if isToday { shape.strokeBorder(isSelected ? Color.white : RoutineStyle.accent, lineWidth: 1.5) }
+                if isToday { shape.strokeBorder(isSelected ? WorkoutStyle.accentInk : WorkoutStyle.accent, lineWidth: 1.5) }
             }
             .contentShape(Rectangle())
         }
@@ -210,23 +208,15 @@ struct CalendarView: View {
                 }
 
                 if workouts.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label("No saved workouts", systemImage: "dumbbell")
-                            .font(.subheadline.weight(.semibold))
-                        Text(sessions.isEmpty
-                             ? "Finish your first workout to mark a gym day. Every visit will appear here."
-                             : "Finished workouts appear on the day you started them. Tap a marked day to see your training.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                    WorkoutEmptyState(title: "No workouts for this day",
+                                      message: sessions.isEmpty ? "Finish a workout to mark your first gym day."
+                                          : "Select a marked date to see the workouts you started that day.",
+                                      symbol: "calendar") {
                         if sessions.isEmpty {
                             NavigationLink("Explore Routines") { RoutinesView() }
-                                .font(.subheadline.weight(.semibold))
-                                .padding(.top, 4)
+                                .buttonStyle(WorkoutActionStyle())
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(16)
-                    .workoutCard()
                 } else {
                     ForEach(workouts) { session in
                         Button { selectedWorkout = session } label: {
@@ -266,7 +256,7 @@ private struct CalendarWorkoutCard: View {
                 Spacer(minLength: 8)
                 Image(systemName: "arrow.up.right")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(RoutineStyle.accent)
+                    .foregroundStyle(WorkoutStyle.accent)
                     .accessibilityHidden(true)
             }
             ViewThatFits(in: .horizontal) {
@@ -274,7 +264,7 @@ private struct CalendarWorkoutCard: View {
                 VStack(alignment: .leading, spacing: 6) { metrics }
             }
             .font(.caption.weight(.medium))
-            .foregroundStyle(RoutineStyle.accent)
+            .foregroundStyle(WorkoutStyle.accent)
             Text(session.orderedExercises.map(\.name).joined(separator: " · "))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -285,9 +275,6 @@ private struct CalendarWorkoutCard: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
-            Text("View workout details")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(RoutineStyle.accent)
         }
         .padding(16)
         .workoutCard()

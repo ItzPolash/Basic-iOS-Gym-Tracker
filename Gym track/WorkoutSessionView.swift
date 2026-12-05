@@ -6,7 +6,8 @@ struct WorkoutSessionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let session: WorkoutSession
-    @State private var saveError: String?
+    @State private var issue: WorkoutIssue?
+    @State private var removingSetFrom: WorkoutExercise?
     @State private var isConfirmingFinish = false
     @State private var didFinish = false
     @FocusState private var focusedInput: WorkoutInput?
@@ -21,32 +22,22 @@ struct WorkoutSessionView: View {
                 trackingView
             }
         }
-        .background(Color.black)
-        .preferredColorScheme(.dark)
-        .tint(RoutineStyle.accent)
+        .background(WorkoutStyle.canvas)
+        .tint(WorkoutStyle.accent)
         .frame(minWidth: 320, minHeight: 400)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .sensoryFeedback(.success, trigger: didFinish)
-        .confirmationDialog(
+        .alert(
             "Finish with \(session.completedSetCount) of \(session.totalSetCount) sets completed?",
-            isPresented: $isConfirmingFinish, titleVisibility: .visible
+            isPresented: $isConfirmingFinish
         ) {
             Button("Finish Workout", action: finishWorkout)
             Button("Keep Working Out", role: .cancel) {}
         } message: {
             Text("Your workout and notes will be saved in History. Unfinished sets will be marked as skipped.")
         }
-        .alert(
-            "Unable to Save Workout",
-            isPresented: Binding(
-                get: { saveError != nil }, set: { if !$0 { saveError = nil } }
-            )
-        ) {
-            Button("OK", role: .cancel) { saveError = nil }
-        } message: {
-            Text(saveError ?? "Please try again.")
-        }
+        .workoutAlert($issue)
     }
 
     private var trackingView: some View {
@@ -55,26 +46,16 @@ struct WorkoutSessionView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     header
                     progressCard
-                    HStack {
-                        Text("YOUR EXERCISES")
-                            .font(.caption.weight(.semibold))
-                            .tracking(1.5)
-                        Spacer()
-                        Text("\(session.exercises.count) \(session.exercises.count == 1 ? "exercise" : "exercises")")
-                            .font(.caption)
-                    }
-                    .foregroundStyle(.secondary)
+                    Text("Exercises").font(.title3.bold()).accessibilityAddTraits(.isHeader)
                     ForEach(session.orderedExercises) { exercise in
                         exerciseCard(exercise)
                     }
                     notesSection
                 }
-                .padding(20)
-                .frame(maxWidth: 680)
-                .frame(maxWidth: .infinity)
+                .workoutPage()
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Color.black)
+            .background(WorkoutStyle.canvas)
             .navigationTitle("Workout")
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
@@ -98,6 +79,16 @@ struct WorkoutSessionView: View {
                     }
                 #endif
             }
+            .alert("Remove the last set?", isPresented: Binding(
+                get: { removingSetFrom != nil }, set: { if !$0 { removingSetFrom = nil } }
+            ), presenting: removingSetFrom) { exercise in
+                Button("Remove Set", role: .destructive) {
+                    perform { try WorkoutLogger.removeLastSet(from: exercise, in: modelContext) }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { exercise in
+                Text("Set \(exercise.sets.count) and its logged values will be removed from \(exercise.name) in this workout.")
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if focusedInput == nil { footer }
             }
@@ -109,7 +100,7 @@ struct WorkoutSessionView: View {
             Label("IN PROGRESS", systemImage: "record.circle")
                 .font(.caption.weight(.bold))
                 .tracking(1.4)
-                .foregroundStyle(RoutineStyle.accent)
+                .foregroundStyle(WorkoutStyle.accent)
             Text(session.name)
                 .font(.largeTitle.bold())
                 .fixedSize(horizontal: false, vertical: true)
@@ -132,10 +123,10 @@ struct WorkoutSessionView: View {
                 Spacer()
                 Text(session.completionProgress, format: .percent.precision(.fractionLength(0)))
                     .font(.subheadline.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(RoutineStyle.accent)
+                    .foregroundStyle(WorkoutStyle.accent)
             }
             ProgressView(value: session.completionProgress)
-                .tint(RoutineStyle.accent)
+                .tint(WorkoutStyle.accent)
                 .accessibilityLabel("Workout progress")
             HStack(alignment: .top, spacing: 16) {
                 TimelineView(.periodic(from: .now, by: 1)) { timeline in
@@ -178,11 +169,7 @@ struct WorkoutSessionView: View {
     private func exerciseCard(_ exercise: WorkoutExercise) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
-                Image(systemName: "dumbbell.fill")
-                    .foregroundStyle(RoutineStyle.accent)
-                    .frame(width: 40, height: 40)
-                    .background(RoutineStyle.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
-                    .accessibilityHidden(true)
+                WorkoutIcon("dumbbell.fill")
                 VStack(alignment: .leading, spacing: 5) {
                     Text(exercise.name).font(.headline)
                     Text("\(exercise.sets.filter(\.isCompleted).count) of \(exercise.sets.count) sets completed")
@@ -191,9 +178,9 @@ struct WorkoutSessionView: View {
                 }
                 Spacer(minLength: 0)
                 Menu {
-                    Button("Remove Last Set", systemImage: "minus") {
+                    Button("Remove Last Set", systemImage: "minus.circle", role: .destructive) {
                         focusedInput = nil
-                        perform { try WorkoutLogger.removeLastSet(from: exercise, in: modelContext) }
+                        removingSetFrom = exercise
                     }
                     .disabled(exercise.sets.count <= 1)
                 } label: {
@@ -210,18 +197,16 @@ struct WorkoutSessionView: View {
                 WorkoutSetRow(
                     number: index + 1, exerciseName: exercise.name, set: set,
                     focus: $focusedInput
-                ) { saveError = $0 }
+                ) { reportSaveError($0) }
             }
             Button {
                 perform { try WorkoutLogger.addSet(to: exercise, in: modelContext) }
             } label: {
                 Label("Add Set", systemImage: "plus")
                     .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
+                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(RoutineStyle.accent)
+            .buttonStyle(WorkoutActionStyle())
             .disabled(exercise.sets.count >= 100)
             .accessibilityLabel("Add set to \(exercise.name)")
             TextField(
@@ -254,9 +239,9 @@ struct WorkoutSessionView: View {
                     .frame(maxWidth: .infinity, minHeight: 10)
                     .padding(.vertical, 5)
             }
-            .buttonStyle(RoutineActionStyle(prominent: true))
+            .buttonStyle(WorkoutActionStyle(prominent: true))
             .disabled(session.totalSetCount == 0)
-            Text("Tap ✓ after each set. Close anytime to resume later.")
+            Text("Tap the circle beside a set to complete it. Close to resume later.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -270,7 +255,12 @@ struct WorkoutSessionView: View {
     }
 
     private func perform(_ action: () throws -> Void) {
-        do { try action() } catch { saveError = error.localizedDescription }
+        do { try action() } catch { reportSaveError(error) }
+    }
+
+    private func reportSaveError(_ error: Error) {
+        issue = WorkoutIssue("Couldn’t save this workout change", error: error,
+                             recovery: "Check your device’s free storage, then enter the change again.")
     }
 
     private func finishWorkout() {
@@ -293,13 +283,13 @@ private struct WorkoutSetRow: View {
     let exerciseName: String
     let set: WorkoutSet
     let focus: FocusState<WorkoutInput?>.Binding
-    let reportError: (String) -> Void
+    let reportError: (Error) -> Void
     @State private var entry: SetEntry
     @State private var completionFeedback = false
 
     init(
         number: Int, exerciseName: String, set: WorkoutSet,
-        focus: FocusState<WorkoutInput?>.Binding, reportError: @escaping (String) -> Void
+        focus: FocusState<WorkoutInput?>.Binding, reportError: @escaping (Error) -> Void
     ) {
         self.number = number
         self.exerciseName = exerciseName
@@ -324,12 +314,12 @@ private struct WorkoutSetRow: View {
                 )
                 .focused(focus, equals: .reps(set.id))
                 Button(action: toggleCompletion) {
-                    Image(systemName: "checkmark")
-                        .font(.body.bold())
+                    Image(systemName: set.isCompleted ? "checkmark.circle.fill" : "circle")
+                        .font(.title3.bold())
                         .frame(width: 44, height: 44)
-                        .foregroundStyle(set.isCompleted ? Color.white : Color.secondary)
+                        .foregroundStyle(set.isCompleted ? WorkoutStyle.accentInk : Color.secondary)
                         .background(
-                            set.isCompleted ? Color.green : Color.white.opacity(0.05),
+                            set.isCompleted ? WorkoutStyle.accent : WorkoutStyle.inset,
                             in: RoundedRectangle(cornerRadius: 10))
                 }
                 .buttonStyle(.plain)
@@ -340,9 +330,9 @@ private struct WorkoutSetRow: View {
                 .accessibilityValue(set.isCompleted ? "Completed" : "Not completed")
             }
             if !entry.isValid {
-                Text("Enter KG ≥ 0 and 1–1,000 reps.")
+                Label(entry.parsedWeight == nil ? "Enter a weight of 0 kg or more." : "Enter a whole number from 1 to 1,000 reps.", systemImage: "exclamationmark.circle")
                     .font(.caption)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(.primary)
             }
         }
         .onChange(of: entry) { saveEntry() }
@@ -356,7 +346,7 @@ private struct WorkoutSetRow: View {
             } else if set.isCompleted {
                 try WorkoutLogger.setCompleted(false, for: set, in: modelContext)
             }
-        } catch { reportError(error.localizedDescription) }
+        } catch { reportError(error) }
     }
 
     private func toggleCompletion() {
@@ -367,6 +357,6 @@ private struct WorkoutSetRow: View {
             try WorkoutLogger.setCompleted(shouldComplete, for: set, in: modelContext)
             focus.wrappedValue = nil
             if shouldComplete { completionFeedback.toggle() }
-        } catch { reportError(error.localizedDescription) }
+        } catch { reportError(error) }
     }
 }

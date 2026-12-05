@@ -4,42 +4,66 @@ import SwiftUI
 struct HomeStatisticsView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .subheadline) private var symbolHeight = 20.0
     let statistics: WorkoutStatistics
     let onOpenWorkout: (WorkoutSession) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            totals
-            consistency
-            latestWorkout
-            exerciseRecords
+        VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 10) {
+                sectionTitle("Training totals")
+                totals
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                sectionTitle("Attendance")
+                consistency
+            }
+            if let session = statistics.mostRecentWorkout {
+                latestWorkout(session)
+                exerciseRecords
+            } else {
+                WorkoutEmptyState(title: "No workouts logged yet",
+                                  message: "Finish a workout to see its summary here. Completed sets also count toward your exercise records.",
+                                  symbol: "clock") { EmptyView() }
+            }
         }
     }
 
+    private func sectionTitle(_ text: String) -> some View {
+        Text(text).font(.title3.bold()).accessibilityAddTraits(.isHeader)
+    }
+
     private var totals: some View {
-        HStack(alignment: .top, spacing: 12) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+        return layout {
             metric("Workouts", value: statistics.totalWorkoutCount, symbol: "dumbbell.fill")
             metric("Gym days", value: statistics.totalGymDayCount, symbol: "calendar")
             metric("Day streak", value: statistics.currentStreak, symbol: "flame.fill")
                 .accessibilityHint("Consecutive gym days ending today or yesterday")
         }
-        .padding(16)
-        .workoutCard()
     }
 
     private func metric(_ title: String, value: Int, symbol: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(title, systemImage: symbol)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 5) {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(WorkoutStyle.accent)
+                .frame(height: symbolHeight)
+                .accessibilityHidden(true)
             Text(value.formatted())
                 .font(.system(.title, design: .rounded, weight: .bold).monospacedDigit())
                 .contentTransition(.numericText())
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+            Text(title).font(.caption.weight(.medium)).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+        .padding(14)
+        .workoutCard()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(value.formatted())
     }
 
     private var consistency: some View {
@@ -48,16 +72,26 @@ struct HomeStatisticsView: View {
             HStack(spacing: 8) {
                 ForEach(statistics.week) { day in
                     VStack(spacing: 6) {
-                        Image(systemName: day.isGymDay ? "checkmark" : "minus")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(day.isGymDay ? Color.white : Color.secondary.opacity(day.isFuture ? 0.3 : 0.8))
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 28)
-                            .background(day.isGymDay ? RoutineStyle.accent : Color.white.opacity(0.04), in: Capsule())
-                            .overlay(Capsule().strokeBorder(day.isToday ? RoutineStyle.accent : .clear, lineWidth: 1))
                         Text(day.date, format: dateFormat.weekday(.narrow))
-                            .font(.caption2.weight(day.isToday ? .bold : .regular))
-                            .foregroundStyle(day.isToday ? RoutineStyle.accent : .secondary)
+                            .font(.caption.weight(day.isToday ? .bold : .regular))
+                            .foregroundStyle(day.isToday ? WorkoutStyle.accent : .secondary)
+                        Group {
+                            if day.isGymDay {
+                                Image(systemName: "checkmark").font(.caption.bold())
+                            } else {
+                                Text(day.date, format: dateFormat.day())
+                                    .font(.caption.weight(day.isToday ? .bold : .regular).monospacedDigit())
+                            }
+                        }
+                        .foregroundStyle(day.isGymDay ? WorkoutStyle.accentInk : (day.isToday ? WorkoutStyle.accent : .secondary))
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: 32)
+                        .background(day.isGymDay ? WorkoutStyle.accent : WorkoutStyle.inset, in: Circle())
+                        .overlay {
+                            if day.isToday {
+                                Circle().inset(by: 2).strokeBorder(day.isGymDay ? WorkoutStyle.accentInk : WorkoutStyle.accent, lineWidth: 1.5)
+                            }
+                        }
                     }
                     .frame(maxWidth: .infinity)
                     .accessibilityElement(children: .ignore)
@@ -65,11 +99,11 @@ struct HomeStatisticsView: View {
                     .accessibilityValue(day.isGymDay ? "Gym day" : (day.isFuture ? "Upcoming" : "No workout"))
                 }
             }
-            Divider().overlay(.white.opacity(0.04))
+            Divider()
             VStack(spacing: 8) {
                 attendanceHeading("This month", count: statistics.monthlyGymDayCount, total: statistics.month.count)
                 ProgressView(value: Double(statistics.monthlyGymDayCount), total: Double(statistics.month.count))
-                    .tint(RoutineStyle.accent)
+                    .tint(WorkoutStyle.accent)
                     .accessibilityLabel("Monthly workout consistency")
                     .accessibilityValue("\(statistics.monthlyGymDayCount) of \(statistics.month.count) gym days")
             }
@@ -90,42 +124,34 @@ struct HomeStatisticsView: View {
         .accessibilityLabel("\(title), \(count) gym days out of \(total) calendar days")
     }
 
-    private var latestWorkout: some View {
+    private func latestWorkout(_ session: WorkoutSession) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Most recent workout")
-                .font(.subheadline.weight(.semibold))
-                .accessibilityAddTraits(.isHeader)
-            if let session = statistics.mostRecentWorkout {
-                Button { onOpenWorkout(session) } label: {
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(session.name)
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(.primary)
-                                .lineLimit(2)
-                            Text("\(session.startedAt.formatted(dateFormat.month(.abbreviated).day().year())) · \(session.formattedDuration) · \(session.completedSetCount) \(session.completedSetCount == 1 ? "set" : "sets")")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "arrow.up.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(RoutineStyle.accent)
+            sectionTitle("Latest workout")
+            Button { onOpenWorkout(session) } label: {
+                HStack(spacing: 12) {
+                    WorkoutIcon("clock")
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(session.name)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.primary)
+                            .lineLimit(2)
+                        Text("\(session.startedAt.formatted(dateFormat.month(.abbreviated).day().year())) · \(session.formattedDuration) · \(session.completedSetCount) \(session.completedSetCount == 1 ? "set" : "sets")")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
+                    Spacer(minLength: 0)
+                    Image(systemName: "arrow.up.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(WorkoutStyle.accent)
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint("Open the saved workout summary")
-            } else {
-                Text("Finish your first workout to bring these stats to life.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .padding(16)
+                .workoutCard()
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityHint("Open the saved workout summary")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .workoutCard()
     }
 
     private var exerciseRecords: some View {
@@ -135,12 +161,12 @@ struct HomeStatisticsView: View {
                     .font(.subheadline.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
-                Text("PERSONAL BEST")
+                Text("Personal best")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)
             }
             if statistics.exercises.isEmpty {
-                Text("Your completed sets will show your favorites and bests here.")
+                Text("Complete a set to record your first personal best.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
@@ -155,7 +181,7 @@ struct HomeStatisticsView: View {
                         Spacer(minLength: 0)
                         Text(bestLabel(exercise.bestSet))
                             .font(.caption.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(RoutineStyle.accent)
+                            .foregroundStyle(WorkoutStyle.accent)
                             .multilineTextAlignment(.trailing)
                             .accessibilityLabel("Personal best, \(bestLabel(exercise.bestSet))")
                     }

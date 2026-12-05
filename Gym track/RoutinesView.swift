@@ -1,12 +1,6 @@
 import SwiftUI
 import SwiftData
 
-enum RoutineStyle {
-    static let accent = Color(red: 0, green: 0.59, blue: 1)
-    static let surface = Color(white: 0.11)
-    static let border = Color(white: 0.19)
-}
-
 struct RoutinesView: View {
     @Query(sort: \Routine.createdAt, order: .reverse) private var routines: [Routine]
     @State private var isCreatingRoutine = false
@@ -15,33 +9,15 @@ struct RoutinesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                HStack {
-                    Text("MY ROUTINES")
-                        .font(.caption.weight(.semibold))
-                        .tracking(1.5)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Text("\(routines.count)")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                }
-
                 if routines.isEmpty {
-                    VStack(spacing: 16) {
-                        Image(systemName: "dumbbell.fill")
-                            .font(.system(size: 36))
-                            .foregroundStyle(RoutineStyle.accent)
-                            .padding(24)
-                            .background(RoutineStyle.surface, in: Circle())
-                        Text("Build your next workout")
-                            .font(.title2.bold())
-                        Text("Keep your favorite exercises together.\nSet your targets, then make it a routine.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
+                    WorkoutEmptyState(title: "Create your first routine",
+                                      message: "Choose exercises, weights, and reps for a plan you can use each time you train.",
+                                      symbol: "dumbbell.fill") {
+                        Button { isCreatingRoutine = true } label: {
+                            Label("Create Routine", systemImage: "plus")
+                        }
+                        .buttonStyle(WorkoutActionStyle(prominent: true))
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 40)
                 }
 
                 ForEach(routines) { routine in
@@ -55,7 +31,7 @@ struct RoutinesView: View {
                                         Text(routine.name)
                                             .font(.title3.bold())
                                             .foregroundStyle(.primary)
-                                        Text("\(routine.exercises.count) exercises · \(routine.exercises.reduce(0) { $0 + $1.targetSets }) sets")
+                                        Text("^[\(routine.exercises.count) exercise](inflect: true) · ^[\(routine.exercises.reduce(0) { $0 + $1.targetSets }) set](inflect: true)")
                                             .font(.subheadline)
                                             .foregroundStyle(.secondary)
                                     }
@@ -65,12 +41,13 @@ struct RoutinesView: View {
                                         .foregroundStyle(.secondary)
                                         .padding(.top, 5)
                                 }
-                                Rectangle().fill(RoutineStyle.border).frame(height: 1)
+                                Rectangle().fill(WorkoutStyle.border).frame(height: 1)
                                 VStack(alignment: .leading, spacing: 9) {
                                     ForEach(routine.orderedExercises.prefix(3)) { exercise in
                                         HStack(spacing: 10) {
                                             Image(systemName: "dumbbell.fill")
                                                 .font(.caption)
+                                                .foregroundStyle(WorkoutStyle.accent)
                                             Text(exercise.name)
                                                 .lineLimit(1)
                                             Spacer(minLength: 8)
@@ -79,7 +56,6 @@ struct RoutinesView: View {
                                                 .foregroundStyle(.secondary)
                                         }
                                         .font(.subheadline)
-                                        .foregroundStyle(RoutineStyle.accent)
                                     }
                                     if routine.exercises.count > 3 {
                                         Text("+ \(routine.exercises.count - 3) more exercises")
@@ -89,6 +65,7 @@ struct RoutinesView: View {
                                 }
                             }
                             .padding(20)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         HStack {
@@ -97,34 +74,26 @@ struct RoutinesView: View {
                             } label: {
                                 Label("Edit Routine", systemImage: "pencil")
                                     .font(.subheadline.weight(.semibold))
-                                    .frame(minHeight: 44)
                             }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(RoutineStyle.accent)
+                            .buttonStyle(WorkoutActionStyle())
                             .accessibilityLabel("Edit routine \(routine.name)")
                             Spacer()
                         }
                         .padding(.horizontal, 20)
                         .padding(.bottom, 8)
                     }
-                    .background(RoutineStyle.surface, in: RoundedRectangle(cornerRadius: 18))
+                    .workoutCard()
                 }
-
-                Button { isCreatingRoutine = true } label: {
-                    Label("Create Routine", systemImage: "plus")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(RoutineActionStyle(prominent: true))
             }
-            .padding(20)
-            .frame(maxWidth: 680)
-            .frame(maxWidth: .infinity)
+            .workoutPage()
         }
-        .background(Color.black)
+        .background(WorkoutStyle.canvas)
         .navigationTitle("Routines")
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button("Create Routine", systemImage: "plus") { isCreatingRoutine = true }
+            if !routines.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Create Routine", systemImage: "plus") { isCreatingRoutine = true }
+                }
             }
         }
         .sheet(isPresented: $isCreatingRoutine) { RoutineEditorView() }
@@ -138,13 +107,13 @@ private struct RoutineDetailView: View {
     let routine: Routine
     @State private var isEditing = false
     @State private var isConfirmingDeletion = false
-    @State private var saveError: String?
+    @State private var issue: WorkoutIssue?
     @State private var activeWorkout: WorkoutSession?
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 32) {
-                Text("\(routine.exercises.count) exercises · \(routine.exercises.reduce(0) { $0 + $1.targetSets }) total sets")
+            VStack(alignment: .leading, spacing: 18) {
+                Text("^[\(routine.exercises.count) exercise](inflect: true) · ^[\(routine.exercises.reduce(0) { $0 + $1.targetSets }) total set](inflect: true)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
 
@@ -153,14 +122,14 @@ private struct RoutineDetailView: View {
                           systemImage: "play.fill")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(RoutineActionStyle(prominent: true))
+                .buttonStyle(WorkoutActionStyle(prominent: true))
                 .disabled(routine.exercises.isEmpty)
 
                 Button { isEditing = true } label: {
                     Label("Edit Routine", systemImage: "pencil")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(RoutineActionStyle())
+                .buttonStyle(WorkoutActionStyle())
 
                 Text("KG and reps prefill from the last time you completed each set. You can finish a workout anytime.")
                     .font(.footnote)
@@ -169,23 +138,31 @@ private struct RoutineDetailView: View {
                 ForEach(routine.orderedExercises) { exercise in
                     VStack(alignment: .leading, spacing: 20) {
                         HStack(spacing: 12) {
-                            ExerciseIcon()
+                            WorkoutIcon("dumbbell.fill")
                             Text(exercise.name)
                                 .font(.title3.weight(.semibold))
-                                .foregroundStyle(RoutineStyle.accent)
+                                .foregroundStyle(WorkoutStyle.accent)
                         }
                         PlannedSetTable(sets: exercise.plannedSets)
                     }
+                    .padding(16)
+                    .workoutCard()
                 }
-                Button("Delete Routine", role: .destructive) { isConfirmingDeletion = true }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
+                Button(role: .destructive) { isConfirmingDeletion = true } label: {
+                    Label("Delete Routine", systemImage: "trash")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .alert("Delete \(routine.name)?", isPresented: $isConfirmingDeletion) {
+                    Button("Cancel", role: .cancel) {}
+                    Button("Delete Routine", role: .destructive, action: deleteRoutine)
+                } message: {
+                    Text("This permanently deletes the plan and all its exercises. Previously logged workouts stay in History.")
+                }
             }
-            .padding(20)
-            .frame(maxWidth: 680)
-            .frame(maxWidth: .infinity)
+            .workoutPage()
         }
-        .background(Color.black)
+        .background(WorkoutStyle.canvas)
         .navigationTitle(routine.name)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -194,25 +171,14 @@ private struct RoutineDetailView: View {
         }
         .sheet(isPresented: $isEditing) { RoutineEditorView(routine: routine) }
         .sheet(item: $activeWorkout) { WorkoutSessionView(session: $0) }
-        .confirmationDialog("Delete \(routine.name)?", isPresented: $isConfirmingDeletion,
-                            titleVisibility: .visible) {
-            Button("Delete Routine", role: .destructive, action: deleteRoutine)
-            Button("Cancel", role: .cancel) { }
-        } message: {
-            Text("This removes the routine and its exercises. Your workout history is kept.")
-        }
-        .alert("Unable to Save Changes", isPresented: Binding(
-            get: { saveError != nil }, set: { if !$0 { saveError = nil } }
-        )) {
-            Button("OK", role: .cancel) { saveError = nil }
-        } message: {
-            Text(saveError ?? "Please try again.")
-        }
+        .workoutAlert($issue)
     }
 
     private func startWorkout() {
         do { activeWorkout = try WorkoutLogger.startOrResume(routine: routine, in: modelContext) }
-        catch { saveError = error.localizedDescription }
+        catch {
+            issue = WorkoutIssue("Couldn’t start this workout", error: error, recovery: "Check your device’s free storage and try starting the workout again.")
+        }
     }
 
     private func deleteRoutine() {
@@ -222,17 +188,17 @@ private struct RoutineDetailView: View {
             dismiss()
         } catch {
             modelContext.rollback()
-            saveError = error.localizedDescription
+            issue = WorkoutIssue("Couldn’t delete this routine", error: error, recovery: "The routine is still saved. Check your device’s free storage and try again.")
         }
     }
 }
 
-private struct RoutineEditorView: View {
+struct RoutineEditorView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     private let routine: Routine?
     @State private var draft: RoutineDraft
-    @State private var saveError: String?
+    @State private var issue: WorkoutIssue?
 
     init(routine: Routine? = nil) {
         self.routine = routine
@@ -243,16 +209,25 @@ private struct RoutineEditorView: View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 Button("Cancel") { dismiss() }
-                    .buttonStyle(RoutineActionStyle())
+                    .buttonStyle(WorkoutActionStyle())
                 Spacer(minLength: 0)
                 Text(routine == nil ? "Create Routine" : "Edit Routine")
                     .font(.headline)
                 Spacer(minLength: 0)
                 Button("Save", action: saveRoutine)
-                    .buttonStyle(RoutineActionStyle(prominent: true))
+                    .buttonStyle(WorkoutActionStyle(prominent: true))
                     .disabled(draft.validationMessage != nil)
             }
             .padding(20)
+
+            if let message = draft.validationMessage {
+                Label(message, systemImage: "info.circle")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 8)
+            }
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
@@ -272,7 +247,7 @@ private struct RoutineEditorView: View {
                         }
                     }
                     .padding(.vertical, 12)
-                    Rectangle().fill(RoutineStyle.border).frame(height: 1)
+                    Rectangle().fill(WorkoutStyle.border).frame(height: 1)
 
                     ForEach($draft.exercises) { $exercise in
                         let exerciseID = exercise.id
@@ -292,12 +267,7 @@ private struct RoutineEditorView: View {
                         Label("Add Exercise", systemImage: "plus")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(RoutineActionStyle(prominent: true))
-                    if let message = draft.validationMessage {
-                        Text(message)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
+                    .buttonStyle(WorkoutActionStyle(prominent: true))
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 32)
@@ -307,19 +277,12 @@ private struct RoutineEditorView: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .textFieldStyle(.plain)
-        .background(Color.black)
-        .tint(RoutineStyle.accent)
-        .preferredColorScheme(.dark)
+        .background(WorkoutStyle.canvas)
+        .tint(WorkoutStyle.accent)
         .frame(minWidth: 320, minHeight: 400)
         .presentationDragIndicator(.hidden)
         .presentationDetents([.large])
-        .alert("Unable to Save Routine", isPresented: Binding(
-            get: { saveError != nil }, set: { if !$0 { saveError = nil } }
-        )) {
-            Button("OK", role: .cancel) { saveError = nil }
-        } message: {
-            Text(saveError ?? "Please try again.")
-        }
+        .workoutAlert($issue)
     }
 
     private func moveExercise(_ id: UUID, by offset: Int) {
@@ -333,7 +296,7 @@ private struct RoutineEditorView: View {
             try draft.save(routine: routine, in: modelContext)
             dismiss()
         } catch {
-            saveError = error.localizedDescription
+            issue = WorkoutIssue("Couldn’t save this routine", error: error, recovery: "Your edits are still open. Check your device’s free storage and tap Save again.")
         }
     }
 }
@@ -345,28 +308,33 @@ private struct ExerciseEditorCard: View {
     let moveUp: () -> Void
     let moveDown: () -> Void
     let remove: () -> Void
+    private enum Removal { case exercise, lastSet }
+    @State private var removal: Removal?
+
+    private var exerciseName: String {
+        exercise.name.isEmpty ? "this exercise" : exercise.name
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 12) {
-                ExerciseIcon()
+                WorkoutIcon("dumbbell.fill")
                 TextField("Exercise name", text: $exercise.name, axis: .vertical)
                     .font(.title3.weight(.semibold))
-                    .foregroundStyle(RoutineStyle.accent)
+                    .foregroundStyle(WorkoutStyle.accent)
                     .accessibilityLabel("Exercise name")
                 Menu {
                     Button("Move Up", systemImage: "arrow.up", action: moveUp)
                         .disabled(!canMoveUp)
                     Button("Move Down", systemImage: "arrow.down", action: moveDown)
                         .disabled(!canMoveDown)
-                    Button("Remove Last Set", systemImage: "minus") { exercise.targetSets -= 1 }
+                    Button("Remove Last Set", systemImage: "minus.circle", role: .destructive) { removal = .lastSet }
                         .disabled(exercise.targetSets <= 1)
-                    Button("Remove Exercise", systemImage: "trash", role: .destructive, action: remove)
+                    Button("Remove Exercise", systemImage: "trash", role: .destructive) { removal = .exercise }
                 } label: {
                     Image(systemName: "ellipsis")
-                        .rotationEffect(.degrees(90))
                         .font(.title3.weight(.bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.primary)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
@@ -389,10 +357,23 @@ private struct ExerciseEditorCard: View {
                 Label("Add Set", systemImage: "plus")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(RoutineActionStyle())
+            .buttonStyle(WorkoutActionStyle())
             .disabled(exercise.targetSets >= 100)
         }
-        .padding(.bottom, 12)
+        .padding(16)
+        .workoutCard()
+        .alert(removal == .exercise ? "Remove \(exerciseName)?" : "Remove set \(exercise.sets.count) from \(exerciseName)?",
+                            isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }),
+                            presenting: removal) { item in
+            switch item {
+            case .exercise: Button("Remove Exercise", role: .destructive, action: remove)
+            case .lastSet: Button("Remove Set", role: .destructive) { exercise.targetSets -= 1 }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { item in
+            Text(item == .exercise ? "Its planned sets will also be removed when you save the routine."
+                 : "The weight and rep targets for this set will be removed when you save the routine.")
+        }
     }
 
     private func binding(for id: UUID) -> Binding<RoutineSetTarget>? {
@@ -419,32 +400,5 @@ private struct PlannedSetTable: View {
                 .accessibilityLabel("Set \(index + 1), \(set.weight) kilograms, \(set.reps) reps")
             }
         }
-    }
-}
-
-struct ExerciseIcon: View {
-    var body: some View {
-        Image(systemName: "dumbbell.fill")
-            .font(.system(size: 19, weight: .medium))
-            .foregroundStyle(RoutineStyle.accent)
-            .frame(width: 44, height: 44)
-            .background(RoutineStyle.surface, in: Circle())
-            .accessibilityHidden(true)
-    }
-}
-
-struct RoutineActionStyle: ButtonStyle {
-    var prominent = false
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.body.weight(.semibold))
-            .foregroundStyle(prominent ? Color.white : RoutineStyle.accent)
-            .padding(.horizontal, 18)
-            .frame(minHeight: 44)
-            .background(prominent ? RoutineStyle.accent : RoutineStyle.surface,
-                        in: RoundedRectangle(cornerRadius: 14))
-            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
     }
 }
